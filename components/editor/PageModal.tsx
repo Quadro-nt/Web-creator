@@ -1,8 +1,9 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { SiteConfig } from '@/lib/schemas/site-config.schema'
 import { RESERVED_PAGE_SLUGS } from '@/lib/schemas/reserved-page-slugs'
+import { useModalAccessibility } from './useModalAccessibility'
 import {
   STUDIO_COLORS,
   studioInputStyle,
@@ -48,6 +49,15 @@ export default function PageModal({ mode, config, onSubmit, onClose }: Props) {
   const [slugManuallyEdited, setSlugManuallyEdited] = useState(isEdit)
   const [showInNav, setShowInNav] = useState(editingPage?.showInNav ?? true)
   const [copyFromSlug, setCopyFromSlug] = useState<string | undefined>(undefined)
+  const modalRef = useRef<HTMLDivElement | null>(null)
+  const titleInputRef = useRef<HTMLInputElement | null>(null)
+
+  useModalAccessibility({
+    isOpen: true,
+    onClose,
+    containerRef: modalRef,
+    initialFocusRef: titleInputRef,
+  })
 
   useEffect(() => {
     if (!slugManuallyEdited && !isEdit) setSlug(slugify(title))
@@ -75,7 +85,7 @@ export default function PageModal({ mode, config, onSubmit, onClose }: Props) {
       style={{
         position: 'fixed',
         inset: 0,
-        background: 'rgba(15, 23, 42, 0.5)',
+        background: 'rgba(22, 22, 22, 0.52)',
         zIndex: 1000,
         display: 'flex',
         alignItems: 'center',
@@ -84,6 +94,8 @@ export default function PageModal({ mode, config, onSubmit, onClose }: Props) {
       }}
     >
       <div
+        ref={modalRef}
+        tabIndex={-1}
         onClick={(e) => e.stopPropagation()}
         style={{
           width: '100%',
@@ -91,6 +103,7 @@ export default function PageModal({ mode, config, onSubmit, onClose }: Props) {
           background: STUDIO_COLORS.surface,
           borderRadius: '10px',
           border: `1px solid ${STUDIO_COLORS.border}`,
+          boxShadow: '0 20px 50px rgba(22, 22, 22, 0.22)',
           padding: '1rem',
           display: 'flex',
           flexDirection: 'column',
@@ -98,7 +111,7 @@ export default function PageModal({ mode, config, onSubmit, onClose }: Props) {
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <strong style={{ fontSize: '0.95rem' }}>
+          <strong style={{ fontSize: '0.95rem', color: STUDIO_COLORS.text }}>
             {isEdit ? 'Editar página' : 'Nueva página'}
           </strong>
           <button type="button" onClick={onClose} style={studioSecondaryBtn}>
@@ -109,6 +122,7 @@ export default function PageModal({ mode, config, onSubmit, onClose }: Props) {
         <div style={studioLabelStyle}>
           <label htmlFor="page-modal-title">Título</label>
           <input
+            ref={titleInputRef}
             id="page-modal-title"
             type="text"
             value={title}

@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { ArtworkSchema, type Artwork } from '@/lib/schemas/works.schema'
 import {
   STUDIO_COLORS,
@@ -87,7 +87,16 @@ export default function WorksManager({
   const [draft, setDraft] = useState<DraftWork>(() => toDraftWork())
   const [newImageUrl, setNewImageUrl] = useState('')
   const [saving, setSaving] = useState(false)
+  const [confirmingSlug, setConfirmingSlug] = useState<string | null>(null)
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'error'; msg: string } | null>(null)
+
+  useEffect(() => {
+    if (!confirmingSlug) return
+    const timer = window.setTimeout(() => {
+      setConfirmingSlug(null)
+    }, 4000)
+    return () => window.clearTimeout(timer)
+  }, [confirmingSlug])
 
   async function persistWorks(nextWorks: Artwork[], okMessage: string) {
     setFeedback(null)
@@ -129,6 +138,7 @@ export default function WorksManager({
   function startCreate() {
     setDraft(toDraftWork())
     setNewImageUrl('')
+    setConfirmingSlug(null)
     setFeedback(null)
     setEditingIndex('new')
   }
@@ -136,6 +146,7 @@ export default function WorksManager({
   function startEdit(index: number) {
     setDraft(toDraftWork(works[index]))
     setNewImageUrl('')
+    setConfirmingSlug(null)
     setFeedback(null)
     setEditingIndex(index)
   }
@@ -352,7 +363,7 @@ export default function WorksManager({
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <span style={{ fontSize: '0.75rem', fontWeight: 600, color: '#334155' }}>Imágenes (mín. 1)</span>
+            <span style={{ fontSize: '0.75rem', fontWeight: 600, color: '#2B2926' }}>Imágenes (mín. 1)</span>
             <button
               type="button"
               onClick={() =>
@@ -371,7 +382,7 @@ export default function WorksManager({
               <img
                 src={url}
                 alt={`Imagen ${idx + 1}`}
-                style={{ width: '32px', height: '32px', objectFit: 'cover', borderRadius: '4px', background: '#f1f5f9' }}
+                style={{ width: '32px', height: '32px', objectFit: 'cover', borderRadius: '4px', background: STUDIO_COLORS.chrome }}
               />
               <input
                 type="text"
@@ -481,7 +492,7 @@ export default function WorksManager({
               <img
                 src={work.images[0]}
                 alt={work.title}
-                style={{ width: '44px', height: '44px', objectFit: 'cover', borderRadius: '5px', background: '#f1f5f9', flexShrink: 0 }}
+                style={{ width: '44px', height: '44px', objectFit: 'cover', borderRadius: '5px', background: STUDIO_COLORS.chrome, flexShrink: 0 }}
               />
               <div style={{ minWidth: 0, flex: 1 }}>
                 <div style={{ fontSize: '0.8rem', fontWeight: 600, color: STUDIO_COLORS.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
@@ -531,19 +542,50 @@ export default function WorksManager({
                 type="button"
                 disabled={saving}
                 onClick={() => startEdit(index)}
-                style={{ ...studioSecondaryBtn, padding: '0.2rem 0.45rem', fontSize: '0.7rem', marginLeft: 'auto' }}
+                style={{ ...studioSecondaryBtn, padding: '0.25rem 0.5rem', fontSize: '0.7rem', marginLeft: 'auto' }}
               >
                 Editar
               </button>
-              <button
-                type="button"
-                disabled={saving}
-                aria-label={`Eliminar obra ${work.title}`}
-                onClick={() => void handleDelete(index)}
-                style={{ ...studioIconBtn(saving), color: STUDIO_COLORS.danger }}
-              >
-                ✕
-              </button>
+              {confirmingSlug === work.slug ? (
+                <span style={{ display: 'inline-flex', gap: '0.25rem', alignItems: 'center' }}>
+                  <button
+                    type="button"
+                    disabled={saving}
+                    onClick={() => {
+                      setConfirmingSlug(null)
+                      void handleDelete(index)
+                    }}
+                    style={{
+                      ...studioPrimaryBtn,
+                      background: STUDIO_COLORS.danger,
+                      borderColor: STUDIO_COLORS.danger,
+                      color: '#FFFFFF',
+                      padding: '0.25rem 0.5rem',
+                      fontSize: '0.7rem',
+                    }}
+                  >
+                    ¿Confirmar?
+                  </button>
+                  <button
+                    type="button"
+                    disabled={saving}
+                    onClick={() => setConfirmingSlug(null)}
+                    style={{ ...studioSecondaryBtn, padding: '0.25rem 0.5rem', fontSize: '0.7rem' }}
+                  >
+                    Cancelar
+                  </button>
+                </span>
+              ) : (
+                <button
+                  type="button"
+                  disabled={saving}
+                  aria-label={`Eliminar obra ${work.title}`}
+                  onClick={() => setConfirmingSlug(work.slug)}
+                  style={{ ...studioIconBtn(saving), color: STUDIO_COLORS.danger }}
+                >
+                  ✕
+                </button>
+              )}
             </div>
           </div>
         ))

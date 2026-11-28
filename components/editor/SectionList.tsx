@@ -222,7 +222,7 @@ function SortableLayerItem({
           )}
         </select>
 
-        <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.25rem', fontSize: '0.75rem', color: '#334155', whiteSpace: 'nowrap' }}>
+        <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.25rem', fontSize: '0.75rem', color: '#2B2926', whiteSpace: 'nowrap' }}>
           <input
             type="checkbox"
             checked={section.visible}

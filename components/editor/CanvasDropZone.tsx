@@ -71,7 +71,7 @@ export default function CanvasDropZone({ index, isDraggingPalette, onQuickAddAt 
             border: 'none',
             borderRadius: '9999px',
             cursor: 'pointer',
-            boxShadow: '0 2px 6px rgba(15,23,42,0.18)',
+            boxShadow: '0 2px 6px rgba(22,22,22,0.18)',
           }}
         >
           + Agregar módulo aquí

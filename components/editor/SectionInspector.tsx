@@ -180,7 +180,7 @@ export default function SectionInspector({
           </div>
           <div style={{ border: `1px solid ${STUDIO_COLORS.border}`, borderRadius: '6px', overflow: 'hidden', background: STUDIO_COLORS.chrome }}>
             {ogPreviewImg && (
-              <div style={{ aspectRatio: '1200/630', background: '#e2e8f0', overflow: 'hidden' }}>
+              <div style={{ aspectRatio: '1200/630', background: STUDIO_COLORS.chrome, overflow: 'hidden' }}>
                 <img src={ogPreviewImg} alt="Open Graph" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
               </div>
             )}
@@ -258,7 +258,7 @@ export default function SectionInspector({
           </label>
 
           <div>
-            <span style={{ fontSize: '0.72rem', fontWeight: 500, color: '#334155', display: 'block', marginBottom: '0.28rem' }}>
+            <span style={{ fontSize: '0.72rem', fontWeight: 500, color: '#2B2926', display: 'block', marginBottom: '0.28rem' }}>
               Diseño del bloque
             </span>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '0.3rem' }}>
@@ -710,7 +710,7 @@ function ModuleFields({
       const items = Array.isArray(c.items) ? (c.items as string[]) : []
       return (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
-          <span style={{ fontSize: '0.75rem', fontWeight: 600, color: '#334155' }}>Frases de la cinta</span>
+          <span style={{ fontSize: '0.75rem', fontWeight: 600, color: '#2B2926' }}>Frases de la cinta</span>
           {items.map((txt, idx) => (
             <div key={idx} style={{ display: 'flex', gap: '0.3rem', alignItems: 'center' }}>
               <input
@@ -1322,7 +1322,7 @@ function ImageField({
 }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
-      <span style={{ fontSize: '0.75rem', fontWeight: 500, color: '#334155' }}>{label}</span>
+      <span style={{ fontSize: '0.75rem', fontWeight: 500, color: '#2B2926' }}>{label}</span>
       <div style={{ display: 'flex', gap: '0.35rem' }}>
         <input
           type="text"

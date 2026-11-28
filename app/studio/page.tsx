@@ -42,7 +42,14 @@ export default async function StudioPage() {
   const config = draft ?? published ?? defaultSiteConfig
 
   return (
-    <>
+    <div
+      style={{
+        height: '100dvh',
+        display: 'flex',
+        flexDirection: 'column',
+        overflow: 'hidden',
+      }}
+    >
       <StudioTopBar
         artistSlug={artist.slug}
         displayName={artist.displayName}
@@ -54,7 +61,8 @@ export default async function StudioPage() {
         artistSlug={artist.slug}
         editorToken={SESSION_SENTINEL_TOKEN}
         works={works}
+        embeddedInStudio
       />
-    </>
+    </div>
   )
 }

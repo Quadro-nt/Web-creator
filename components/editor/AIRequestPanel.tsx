@@ -177,8 +177,8 @@ export default function AIRequestPanel({
         disabled={disabled}
         style={{
           ...studioPrimaryBtn,
-          background: disabled ? '#94a3b8' : STUDIO_COLORS.primary,
-          borderColor: disabled ? '#94a3b8' : STUDIO_COLORS.primary,
+          background: disabled ? '#A39B90' : STUDIO_COLORS.primary,
+          borderColor: disabled ? '#A39B90' : STUDIO_COLORS.primary,
           cursor: disabled ? 'not-allowed' : 'pointer',
           alignSelf: 'flex-start',
         }}

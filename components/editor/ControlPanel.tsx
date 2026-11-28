@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import type { SiteConfig } from '@/lib/schemas/site-config.schema'
 import { FONT_PAIR_LABELS } from '@/app/editor/[token]/EditorConfig'
+import { STUDIO_COLORS } from './studio-styles'
 
 type Props = {
   config: SiteConfig
@@ -341,9 +342,9 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   return (
     <section
       style={{
-        border: '1px solid #e2e8f0',
+        border: `1px solid ${STUDIO_COLORS.border}`,
         borderRadius: '8px',
-        background: '#ffffff',
+        background: STUDIO_COLORS.surface,
         overflow: 'hidden',
       }}
     >
@@ -357,13 +358,13 @@ function Section({ title, children }: { title: string; children: React.ReactNode
           alignItems: 'center',
           justifyContent: 'space-between',
           padding: '0.6rem 0.75rem',
-          background: '#f8fafc',
+          background: STUDIO_COLORS.chrome,
           border: 'none',
-          borderBottom: open ? '1px solid #e2e8f0' : 'none',
+          borderBottom: open ? `1px solid ${STUDIO_COLORS.border}` : 'none',
           cursor: 'pointer',
           fontSize: '0.82rem',
           fontWeight: 600,
-          color: '#0f172a',
+          color: STUDIO_COLORS.text,
           fontFamily: 'inherit',
         }}
       >
@@ -381,7 +382,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <label style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem', fontSize: '0.75rem', color: '#475569' }}>
+    <label style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem', fontSize: '0.75rem', color: STUDIO_COLORS.muted }}>
       <span>{label}</span>
       {children}
     </label>
@@ -395,7 +396,7 @@ function ColorInput({ value, onChange }: { value: string; onChange: (v: string) 
         type="color"
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        style={{ width: '32px', height: '32px', padding: 0, border: '1px solid #cbd5e1', borderRadius: '4px', background: '#ffffff' }}
+        style={{ width: '32px', height: '32px', padding: 0, border: `1px solid ${STUDIO_COLORS.inputBorder}`, borderRadius: '4px', background: STUDIO_COLORS.surface }}
       />
       <input
         type="text"
@@ -414,18 +415,20 @@ function emptyToUndefined(v: string): string | undefined {
 
 const textInput: React.CSSProperties = {
   padding: '0.4rem 0.5rem',
-  border: '1px solid #cbd5e1',
+  border: `1px solid ${STUDIO_COLORS.inputBorder}`,
   borderRadius: '6px',
   fontSize: '0.82rem',
-  background: '#ffffff',
+  background: STUDIO_COLORS.surface,
+  color: STUDIO_COLORS.text,
   fontFamily: 'inherit',
 }
 
 const selectStyle: React.CSSProperties = {
   padding: '0.4rem 0.5rem',
-  border: '1px solid #cbd5e1',
+  border: `1px solid ${STUDIO_COLORS.inputBorder}`,
   borderRadius: '6px',
   fontSize: '0.82rem',
-  background: '#ffffff',
+  background: STUDIO_COLORS.surface,
+  color: STUDIO_COLORS.text,
   fontFamily: 'inherit',
 }

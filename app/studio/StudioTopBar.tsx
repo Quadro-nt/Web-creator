@@ -37,6 +37,7 @@ export default function StudioTopBar({
   return (
     <nav
       aria-label="Quadro Studio"
+      className="studio-topbar"
       style={{
         display: 'flex',
         alignItems: 'center',
@@ -44,17 +45,30 @@ export default function StudioTopBar({
         gap: '0.75rem',
         minHeight: '44px',
         padding: '0.35rem 1rem',
-        backgroundColor: '#121214',
-        color: '#F4F4F5',
-        borderBottom: '1px solid #27272A',
+        backgroundColor: '#161616',
+        color: '#FAF8F5',
+        borderBottom: '1px solid #2B2926',
         fontFamily: 'system-ui, -apple-system, sans-serif',
         boxSizing: 'border-box',
         flexWrap: 'wrap',
+        flexShrink: 0,
       }}
     >
       <style>{`
         .studio-topbar-email {
           display: inline;
+        }
+        .studio-topbar a:focus-visible,
+        .studio-topbar button:focus-visible {
+          outline: 2px solid #E09153;
+          outline-offset: 2px;
+        }
+        .studio-topbar-action {
+          transition: border-color 140ms ease, background-color 140ms ease;
+        }
+        .studio-topbar-action:hover {
+          border-color: #6B645A !important;
+          background-color: #24211E !important;
         }
         @media (max-width: 768px) {
           .studio-topbar-email {
@@ -67,12 +81,13 @@ export default function StudioTopBar({
         <Link
           href="/"
           style={{
-            color: '#F4F4F5',
+            color: '#FAF8F5',
             textDecoration: 'none',
             fontSize: '0.78rem',
             fontWeight: 700,
-            letterSpacing: '0.08em',
+            letterSpacing: '0.14em',
             whiteSpace: 'nowrap',
+            borderRadius: '4px',
           }}
         >
           QUADRO STUDIO
@@ -82,20 +97,30 @@ export default function StudioTopBar({
           style={{
             display: 'inline-flex',
             alignItems: 'center',
-            gap: '0.35rem',
-            backgroundColor: '#1E1E22',
-            border: '1px solid #27272A',
-            color: '#D4D4D8',
+            gap: '0.4rem',
+            backgroundColor: '#24211E',
+            border: '1px solid #3A3530',
+            color: '#D8D1C7',
             borderRadius: '9999px',
-            padding: '0.16rem 0.65rem',
+            padding: '0.18rem 0.68rem',
             fontSize: '0.74rem',
             whiteSpace: 'nowrap',
           }}
         >
+          <span
+            aria-hidden="true"
+            style={{
+              width: '6px',
+              height: '6px',
+              borderRadius: '9999px',
+              backgroundColor: '#9A5220',
+              flexShrink: 0,
+            }}
+          />
           {trimmedName ? (
             <>
-              <span style={{ color: '#F4F4F5', fontWeight: 500 }}>{trimmedName}</span>
-              <span aria-hidden="true" style={{ color: '#71717A' }}>
+              <span style={{ color: '#FAF8F5', fontWeight: 500 }}>{trimmedName}</span>
+              <span aria-hidden="true" style={{ color: '#8E867B' }}>
                 ·
               </span>
             </>
@@ -109,14 +134,15 @@ export default function StudioTopBar({
           href={`/sites/${artistSlug}`}
           target="_blank"
           rel="noopener noreferrer"
+          className="studio-topbar-action"
           style={{
-            color: '#F4F4F5',
+            color: '#FAF8F5',
             textDecoration: 'none',
             fontSize: '0.76rem',
             fontWeight: 500,
-            padding: '0.26rem 0.65rem',
+            padding: '0.28rem 0.68rem',
             borderRadius: '6px',
-            border: '1px solid #3F3F46',
+            border: '1px solid #3A3530',
             backgroundColor: 'transparent',
             whiteSpace: 'nowrap',
           }}
@@ -128,7 +154,7 @@ export default function StudioTopBar({
           className="studio-topbar-email"
           style={{
             fontSize: '0.76rem',
-            color: '#A1A1AA',
+            color: '#C2B9AD',
             whiteSpace: 'nowrap',
           }}
         >
@@ -139,12 +165,13 @@ export default function StudioTopBar({
           type="button"
           onClick={() => void handleLogout()}
           disabled={loggingOut}
+          className="studio-topbar-action"
           style={{
-            backgroundColor: '#27272A',
-            color: '#F4F4F5',
-            border: '1px solid #3F3F46',
+            backgroundColor: '#24211E',
+            color: '#FAF8F5',
+            border: '1px solid #3A3530',
             borderRadius: '6px',
-            padding: '0.26rem 0.65rem',
+            padding: '0.28rem 0.68rem',
             fontSize: '0.76rem',
             fontWeight: 500,
             cursor: loggingOut ? 'wait' : 'pointer',

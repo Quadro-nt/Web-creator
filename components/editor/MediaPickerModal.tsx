@@ -1,7 +1,8 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import MediaLibrary from './MediaLibrary'
+import { useModalAccessibility } from './useModalAccessibility'
 import {
   STUDIO_COLORS,
   studioInputStyle,
@@ -28,19 +29,17 @@ export default function MediaPickerModal({
   onClose,
 }: Props) {
   const [urlInput, setUrlInput] = useState(initialUrl)
+  const modalRef = useRef<HTMLDivElement | null>(null)
 
   useEffect(() => {
     setUrlInput(initialUrl)
   }, [initialUrl, open])
 
-  useEffect(() => {
-    if (!open) return
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose()
-    }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [open, onClose])
+  useModalAccessibility({
+    isOpen: open,
+    onClose,
+    containerRef: modalRef,
+  })
 
   if (!open) return null
 
@@ -53,7 +52,7 @@ export default function MediaPickerModal({
       style={{
         position: 'fixed',
         inset: 0,
-        background: 'rgba(15, 23, 42, 0.5)',
+        background: 'rgba(22, 22, 22, 0.52)',
         zIndex: 1000,
         display: 'flex',
         alignItems: 'center',
@@ -62,6 +61,8 @@ export default function MediaPickerModal({
       }}
     >
       <div
+        ref={modalRef}
+        tabIndex={-1}
         onClick={(e) => e.stopPropagation()}
         style={{
           width: '100%',
@@ -71,7 +72,7 @@ export default function MediaPickerModal({
           background: STUDIO_COLORS.surface,
           borderRadius: '10px',
           border: `1px solid ${STUDIO_COLORS.border}`,
-          boxShadow: '0 20px 50px rgba(15, 23, 42, 0.2)',
+          boxShadow: '0 20px 50px rgba(22, 22, 22, 0.22)',
           padding: '1rem',
           display: 'flex',
           flexDirection: 'column',

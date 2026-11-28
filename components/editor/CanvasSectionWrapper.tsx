@@ -43,6 +43,7 @@ export default function CanvasSectionWrapper({
   children,
 }: Props) {
   const [hovered, setHovered] = useState(false)
+  const [focusedWithin, setFocusedWithin] = useState(false)
   const [inlineEditing, setInlineEditing] = useState(false)
 
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
@@ -52,14 +53,47 @@ export default function CanvasSectionWrapper({
 
   const label = SECTION_TYPE_LABELS[section.type] ?? section.type
   const canInlineEdit = INLINE_EDITABLE_TYPES.has(section.type)
-  const showChrome = isSelected || hovered
+  const showChrome = isSelected || hovered || focusedWithin
 
   return (
     <div
       ref={setNodeRef}
+      tabIndex={0}
+      role="group"
+      aria-label={`Sección ${label}`}
       data-canvas-section={section.id}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
+      onFocusCapture={() => setFocusedWithin(true)}
+      onBlurCapture={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+          setFocusedWithin(false)
+        }
+      }}
+      onKeyDown={(e) => {
+        const target = e.target as HTMLElement | null
+        const tag = target?.tagName?.toLowerCase()
+        if (tag === 'input' || tag === 'textarea' || tag === 'select' || target?.isContentEditable) {
+          return
+        }
+        if ((e.key === 'Enter' || e.key === ' ') && e.target === e.currentTarget) {
+          e.preventDefault()
+          e.stopPropagation()
+          onSelect()
+          return
+        }
+        if (e.altKey && e.key === 'ArrowUp') {
+          e.preventDefault()
+          e.stopPropagation()
+          if (index > 0) onMove(-1)
+          return
+        }
+        if (e.altKey && e.key === 'ArrowDown') {
+          e.preventDefault()
+          e.stopPropagation()
+          if (index < total - 1) onMove(1)
+        }
+      }}
       onClickCapture={(e) => {
         const anchor = (e.target as HTMLElement | null)?.closest('a')
         if (anchor) {
@@ -79,8 +113,8 @@ export default function CanvasSectionWrapper({
         position: 'relative',
         outline: isSelected
           ? `2px solid ${STUDIO_COLORS.accent}`
-          : hovered
-            ? '1px dashed #818cf8'
+          : hovered || focusedWithin
+            ? `1.5px dashed ${STUDIO_COLORS.accent}`
             : '1px solid transparent',
         outlineOffset: '-2px',
         transform: CSS.Transform.toString(transform),
@@ -104,7 +138,7 @@ export default function CanvasSectionWrapper({
             background: '#ffffff',
             border: `1px solid ${STUDIO_COLORS.border}`,
             borderRadius: '7px',
-            boxShadow: '0 4px 14px rgba(15, 23, 42, 0.14)',
+            boxShadow: '0 4px 14px rgba(22, 22, 22, 0.14)',
             color: STUDIO_COLORS.text,
             fontFamily: 'system-ui, -apple-system, sans-serif',
           }}

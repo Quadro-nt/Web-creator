@@ -179,7 +179,7 @@ export default function MediaLibrary({ artistSlug, editorToken, onSelect, select
                   flexDirection: 'column',
                 }}
               >
-                <div style={{ aspectRatio: '4/3', background: '#f1f5f9', overflow: 'hidden' }}>
+                <div style={{ aspectRatio: '4/3', background: STUDIO_COLORS.chrome, overflow: 'hidden' }}>
                   <img
                     src={item.url}
                     alt={item.filename}
