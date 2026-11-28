@@ -50,6 +50,7 @@ type Props = {
   artistSlug: string
   editorToken?: string
   works: Artwork[]
+  embeddedInStudio?: boolean
 }
 
 const LEFT_TABS: Array<{ key: LeftTab; label: string }> = [
@@ -67,6 +68,7 @@ export default function EditorClient({
   artistSlug,
   editorToken,
   works: initialWorks,
+  embeddedInStudio = false,
 }: Props) {
   const { config, setConfig, resetHistory, undo, redo, canUndo, canRedo } =
     useConfigHistory(initialConfig)
@@ -80,6 +82,8 @@ export default function EditorClient({
   const [selectedSectionId, setSelectedSectionId] = useState<string | null>(null)
   const [selectedChrome, setSelectedChrome] = useState<ChromeTarget | null>(null)
   const [aiPreviewConfig, setAiPreviewConfig] = useState<SiteConfig | null>(null)
+  const [confirmingDiscard, setConfirmingDiscard] = useState(false)
+  const tabRefs = useRef<Partial<Record<LeftTab, HTMLButtonElement | null>>>({})
 
   const [activePageId, setActivePageId] = useState<string>(() => {
     const home = initialConfig.pages?.find((p) => p.isHome)
@@ -222,6 +226,7 @@ export default function EditorClient({
       await postJson('/api/publish', config)
       lastSavedJsonRef.current = JSON.stringify(config)
       setPublishedState(config)
+      setConfirmingDiscard(false)
       setStatus('published')
       window.setTimeout(() => setStatus((s) => (s === 'published' ? 'idle' : s)), 2000)
     } catch (err) {
@@ -232,6 +237,7 @@ export default function EditorClient({
 
   const handleDiscardDraft = useCallback(async () => {
     if (!publishedState) return
+    setConfirmingDiscard(false)
     setErrorMsg(null)
     if (editorToken) {
       try {
@@ -255,6 +261,18 @@ export default function EditorClient({
     setAiPreviewConfig(null)
     setStatus('idle')
   }, [artistSlug, editorToken, publishedState, resetHistory])
+
+  useEffect(() => {
+    if (!confirmingDiscard) return
+    if (!hasUnpublishedChanges) {
+      setConfirmingDiscard(false)
+      return
+    }
+    const timer = window.setTimeout(() => {
+      setConfirmingDiscard(false)
+    }, 4000)
+    return () => window.clearTimeout(timer)
+  }, [confirmingDiscard, hasUnpublishedChanges])
 
   // Debounced autosave only after user edits when authenticated
   useEffect(() => {
@@ -501,14 +519,33 @@ export default function EditorClient({
   const visibleSections = (effectiveActivePage?.sections ?? []).filter((s) => s.visible)
   const isDraggingPalette = activeDragLabel !== null && quickInsertIndex === null
 
+  const handleTabKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>, index: number) => {
+    let nextIndex: number | null = null
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+      nextIndex = (index + 1) % LEFT_TABS.length
+    } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+      nextIndex = (index - 1 + LEFT_TABS.length) % LEFT_TABS.length
+    } else if (e.key === 'Home') {
+      nextIndex = 0
+    } else if (e.key === 'End') {
+      nextIndex = LEFT_TABS.length - 1
+    }
+    if (nextIndex !== null) {
+      e.preventDefault()
+      const nextKey = LEFT_TABS[nextIndex].key
+      setLeftTab(nextKey)
+      tabRefs.current[nextKey]?.focus()
+    }
+  }
+
   return (
     <div
       data-testid="editor-root"
       style={{
         display: 'flex',
         flexDirection: 'column',
-        height: '100vh',
-        background: '#e2e8f0',
+        ...(embeddedInStudio ? { flex: 1, minHeight: 0 } : { height: '100vh' }),
+        background: '#EDE8E0',
         color: STUDIO_COLORS.text,
         fontFamily: 'system-ui, -apple-system, sans-serif',
       }}
@@ -528,18 +565,20 @@ export default function EditorClient({
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
           <strong style={{ fontSize: '0.92rem' }}>Editor</strong>
-          <span
-            style={{
-              fontSize: '0.75rem',
-              color: STUDIO_COLORS.muted,
-              background: STUDIO_COLORS.chrome,
-              padding: '0.15rem 0.5rem',
-              borderRadius: '9999px',
-              border: `1px solid ${STUDIO_COLORS.border}`,
-            }}
-          >
-            {artistSlug}
-          </span>
+          {!embeddedInStudio && (
+            <span
+              style={{
+                fontSize: '0.75rem',
+                color: STUDIO_COLORS.muted,
+                background: STUDIO_COLORS.chrome,
+                padding: '0.15rem 0.5rem',
+                borderRadius: '9999px',
+                border: `1px solid ${STUDIO_COLORS.border}`,
+              }}
+            >
+              {artistSlug}
+            </span>
+          )}
           {statusLabel && (
             <span
               role="status"
@@ -551,7 +590,7 @@ export default function EditorClient({
                   status === 'error'
                     ? STUDIO_COLORS.danger
                     : isDirty && status === 'idle'
-                      ? '#b45309'
+                      ? STUDIO_COLORS.accent
                       : STUDIO_COLORS.success,
               }}
             >
@@ -593,23 +632,48 @@ export default function EditorClient({
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
-          <a
-            href={`/sites/${artistSlug}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            style={{ ...studioSecondaryBtn, textDecoration: 'none' }}
-          >
-            Ver sitio ↗
-          </a>
-          {hasUnpublishedChanges && (
-            <button
-              type="button"
-              onClick={() => void handleDiscardDraft()}
-              style={{ ...studioSecondaryBtn, color: STUDIO_COLORS.danger }}
+          {!embeddedInStudio && (
+            <a
+              href={`/sites/${artistSlug}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{ ...studioSecondaryBtn, textDecoration: 'none' }}
             >
-              Descartar borrador
-            </button>
+              Ver sitio ↗
+            </a>
           )}
+          {hasUnpublishedChanges &&
+            (confirmingDiscard ? (
+              <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
+                <button
+                  type="button"
+                  onClick={() => void handleDiscardDraft()}
+                  style={{
+                    ...studioPrimaryBtn,
+                    background: STUDIO_COLORS.danger,
+                    borderColor: STUDIO_COLORS.danger,
+                    color: '#FFFFFF',
+                  }}
+                >
+                  ¿Confirmar?
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setConfirmingDiscard(false)}
+                  style={studioSecondaryBtn}
+                >
+                  Cancelar
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setConfirmingDiscard(true)}
+                style={{ ...studioSecondaryBtn, color: STUDIO_COLORS.danger }}
+              >
+                Descartar borrador
+              </button>
+            ))}
           <button
             type="button"
             onClick={() => {
@@ -683,7 +747,7 @@ export default function EditorClient({
       <style>{`
         .studio-shell { display: grid; grid-template-columns: 280px 1fr 320px; flex: 1; min-height: 0; }
         .studio-left { overflow-y: auto; border-right: 1px solid ${STUDIO_COLORS.border}; background: ${STUDIO_COLORS.chrome}; display: flex; flex-direction: column; min-height: 0; }
-        .studio-canvas { overflow-y: auto; background: #e2e8f0; display: flex; flex-direction: column; min-height: 0; position: relative; }
+        .studio-canvas { overflow-y: auto; background: #EDE8E0; display: flex; flex-direction: column; min-height: 0; position: relative; }
         .studio-right { overflow-y: auto; border-left: 1px solid ${STUDIO_COLORS.border}; background: ${STUDIO_COLORS.chrome}; padding: 0.85rem; min-height: 0; }
         @media (max-width: 1080px) {
           .editor-tabs { display: flex !important; }
@@ -704,7 +768,8 @@ export default function EditorClient({
         <div className="studio-shell">
           {/* Left Panel */}
           <aside className="studio-left">
-            <nav
+            <div
+              role="tablist"
               aria-label="Herramientas del editor"
               style={{
                 display: 'grid',
@@ -718,14 +783,21 @@ export default function EditorClient({
                 zIndex: 20,
               }}
             >
-              {LEFT_TABS.map((tab) => {
+              {LEFT_TABS.map((tab, index) => {
                 const active = leftTab === tab.key
                 return (
                   <button
                     key={tab.key}
+                    ref={(el) => {
+                      tabRefs.current[tab.key] = el
+                    }}
                     type="button"
-                    aria-pressed={active}
+                    role="tab"
+                    id={`editor-tab-${tab.key}`}
+                    aria-selected={active}
+                    aria-controls={`editor-tabpanel-${tab.key}`}
                     onClick={() => setLeftTab(tab.key)}
+                    onKeyDown={(e) => handleTabKeyDown(e, index)}
                     style={{
                       padding: '0.38rem 0.25rem',
                       borderRadius: '6px',
@@ -742,9 +814,14 @@ export default function EditorClient({
                   </button>
                 )
               })}
-            </nav>
+            </div>
 
-            <div style={{ padding: '0.75rem', flex: 1 }}>
+            <div
+              role="tabpanel"
+              id={`editor-tabpanel-${leftTab}`}
+              aria-labelledby={`editor-tab-${leftTab}`}
+              style={{ padding: '0.75rem', flex: 1 }}
+            >
               {leftTab === 'modules' && (
                 <ModuleLibrary
                   sections={activePage?.sections ?? []}
@@ -985,7 +1062,7 @@ export default function EditorClient({
                 borderRadius: '6px',
                 fontSize: '0.78rem',
                 fontWeight: 600,
-                boxShadow: '0 8px 20px rgba(15,23,42,0.25)',
+                boxShadow: '0 8px 20px rgba(22, 22, 22, 0.25)',
               }}
             >
               {activeDragLabel}

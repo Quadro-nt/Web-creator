@@ -56,7 +56,7 @@ export default function PreviewFrame({
     width: '100%',
     display: 'flex',
     justifyContent: 'center',
-    background: '#e2e8f0',
+    background: '#EDE8E0',
     padding: isFramed ? '1.25rem' : '0',
     minHeight: '100%',
   }
@@ -67,9 +67,9 @@ export default function PreviewFrame({
         maxWidth: '100%',
         overflowX: 'hidden',
         background: '#ffffff',
-        border: '1px solid #d4d4d8',
+        border: '1px solid #E6E1DA',
         borderRadius: '12px',
-        boxShadow: '0 4px 16px rgba(0,0,0,0.08)',
+        boxShadow: '0 4px 16px rgba(22,22,22,0.08)',
       }
     : {
         width: '100%',

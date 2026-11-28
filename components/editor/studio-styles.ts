@@ -1,19 +1,19 @@
 import type { CSSProperties } from 'react'
 
 export const STUDIO_COLORS = {
-  chrome: '#f8fafc',
-  surface: '#ffffff',
-  border: '#e2e8f0',
-  inputBorder: '#cbd5e1',
-  primary: '#0f172a',
-  accent: '#4f46e5',
-  accentSoft: '#eef2ff',
-  text: '#0f172a',
-  muted: '#64748b',
-  danger: '#b91c1c',
-  dangerSoft: '#fef2f2',
+  chrome: '#FAF8F5',
+  surface: '#FFFFFF',
+  border: '#E6E1DA',
+  inputBorder: '#CFC7BA',
+  primary: '#161616',
+  accent: '#9A5220',
+  accentSoft: '#FDF5EE',
+  text: '#161616',
+  muted: '#5C574F',
+  danger: '#B91C1C',
+  dangerSoft: '#FEF2F2',
   success: '#047857',
-  successSoft: '#ecfdf5',
+  successSoft: '#ECFDF5',
 } as const
 
 export const studioCardStyle: CSSProperties = {
@@ -29,7 +29,7 @@ export const studioLabelStyle: CSSProperties = {
   gap: '0.25rem',
   fontSize: '0.75rem',
   fontWeight: 500,
-  color: '#334155',
+  color: '#2B2926',
 }
 
 export const studioInputStyle: CSSProperties = {
@@ -89,17 +89,17 @@ export const studioSecondaryBtn: CSSProperties = {
 
 export function studioIconBtn(disabled = false): CSSProperties {
   return {
-    width: '26px',
-    height: '26px',
+    width: '32px',
+    height: '32px',
     display: 'inline-flex',
     alignItems: 'center',
     justifyContent: 'center',
     border: `1px solid ${STUDIO_COLORS.inputBorder}`,
-    borderRadius: '5px',
-    background: disabled ? '#f1f5f9' : STUDIO_COLORS.surface,
-    color: disabled ? '#94a3b8' : STUDIO_COLORS.text,
+    borderRadius: '6px',
+    background: disabled ? STUDIO_COLORS.chrome : STUDIO_COLORS.surface,
+    color: disabled ? '#A39B90' : STUDIO_COLORS.text,
     cursor: disabled ? 'not-allowed' : 'pointer',
-    fontSize: '0.78rem',
+    fontSize: '0.82rem',
     lineHeight: 1,
     padding: 0,
     fontFamily: 'inherit',

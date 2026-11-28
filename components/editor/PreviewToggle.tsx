@@ -1,6 +1,7 @@
 'use client'
 
 import type { Viewport } from '@/app/editor/[token]/EditorConfig'
+import { STUDIO_COLORS } from './studio-styles'
 
 type Props = {
   viewport: Viewport
@@ -12,10 +13,10 @@ const btnStyle = (active: boolean): React.CSSProperties => ({
   alignItems: 'center',
   gap: '0.4rem',
   padding: '0.4rem 0.75rem',
-  border: '1px solid #d4d4d8',
+  border: `1px solid ${active ? STUDIO_COLORS.primary : STUDIO_COLORS.inputBorder}`,
   borderRadius: '6px',
-  background: active ? '#111827' : '#ffffff',
-  color: active ? '#ffffff' : '#111827',
+  background: active ? STUDIO_COLORS.primary : STUDIO_COLORS.surface,
+  color: active ? '#ffffff' : STUDIO_COLORS.text,
   cursor: 'pointer',
   fontSize: '0.8rem',
   fontFamily: 'inherit',

@@ -2,7 +2,7 @@
 
 import type { SiteConfig } from '@/lib/schemas/site-config.schema'
 import { STYLE_PRESETS } from '@/app/editor/[token]/EditorConfig'
-import { getContrastRatio } from '@/lib/tokens/contrast'
+import { getContrastRatio, pickReadableOnColor } from '@/lib/tokens/contrast'
 import ControlPanel from './ControlPanel'
 import FontPicker from './FontPicker'
 import { STUDIO_COLORS, studioCardStyle, studioInputStyle } from './studio-styles'
@@ -25,10 +25,25 @@ const RADIUS_OPTIONS: Array<{ value: 'none' | 'sm' | 'md' | 'lg'; label: string 
   { value: 'lg', label: 'Redondeado' },
 ]
 
+type WcagLevel = 'AAA' | 'AA' | 'LOW'
+
+function getWcagLevel(ratio: number): WcagLevel {
+  if (ratio >= 7) return 'AAA'
+  if (ratio >= 4.5) return 'AA'
+  return 'LOW'
+}
+
 export default function ThemePanel({ config, onChange }: Props) {
-  const ratio = getContrastRatio(config.styleTokens.text, config.styleTokens.background)
-  const roundedRatio = ratio.toFixed(1)
-  const level = ratio >= 7 ? 'AAA' : ratio >= 4.5 ? 'AA' : 'LOW'
+  const textRatio = getContrastRatio(config.styleTokens.text, config.styleTokens.background)
+  const textRoundedRatio = textRatio.toFixed(1)
+  const textLevel = getWcagLevel(textRatio)
+
+  const onAccentColor = pickReadableOnColor(config.styleTokens.accent)
+  const accentRatio = getContrastRatio(onAccentColor, config.styleTokens.accent)
+  const accentRoundedRatio = accentRatio.toFixed(1)
+  const accentLevel = getWcagLevel(accentRatio)
+
+  const hasLowContrast = textLevel === 'LOW' || accentLevel === 'LOW'
 
   const patchStyle = (patch: Partial<SiteConfig['styleTokens']>) => {
     onChange({
@@ -184,6 +199,7 @@ export default function ThemePanel({ config, onChange }: Props) {
               />
               <input
                 type="text"
+                aria-label="Código de color secundario suave"
                 value={config.styleTokens.secondaryBg ?? ''}
                 placeholder="Automático"
                 onChange={(e) => patchStyle({ secondaryBg: e.target.value || undefined })}
@@ -195,39 +211,98 @@ export default function ThemePanel({ config, onChange }: Props) {
       </div>
 
       <div
+        data-testid="theme-accessibility-card"
         style={{
           ...studioCardStyle,
           display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
+          flexDirection: 'column',
           gap: '0.5rem',
-          background: level === 'LOW' ? '#fffbeb' : STUDIO_COLORS.successSoft,
-          borderColor: level === 'LOW' ? '#fde68a' : '#a7f3d0',
+          background: hasLowContrast ? '#FFFBEB' : STUDIO_COLORS.successSoft,
+          borderColor: hasLowContrast ? '#FDE68A' : '#A7F3D0',
         }}
       >
-        <div>
-          <div style={{ fontSize: '0.75rem', fontWeight: 600, color: STUDIO_COLORS.text }}>
-            Contraste texto / fondo: {roundedRatio}:1
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem' }}>
+          <div>
+            <div style={{ fontSize: '0.75rem', fontWeight: 600, color: STUDIO_COLORS.text }}>
+              Contraste Texto / Fondo: {textRoundedRatio}:1
+            </div>
+            <div style={{ fontSize: '0.7rem', color: textLevel === 'LOW' ? '#92400E' : STUDIO_COLORS.success }}>
+              {textLevel === 'LOW'
+                ? 'Contraste bajo — se ajustará automáticamente'
+                : `Legibilidad óptima WCAG ${textLevel}`}
+            </div>
           </div>
-          <div style={{ fontSize: '0.7rem', color: level === 'LOW' ? '#92400e' : STUDIO_COLORS.success }}>
-            {level === 'LOW'
-              ? 'Contraste bajo — se ajustará automáticamente'
-              : `Legibilidad óptima WCAG ${level}`}
-          </div>
+          <span
+            style={{
+              fontSize: '0.7rem',
+              fontWeight: 700,
+              padding: '0.2rem 0.45rem',
+              borderRadius: '9999px',
+              background: '#FFFFFF',
+              color: textLevel === 'LOW' ? '#92400E' : STUDIO_COLORS.success,
+              border: '1px solid rgba(22, 22, 22, 0.08)',
+              whiteSpace: 'nowrap',
+            }}
+          >
+            {textLevel === 'LOW' ? 'Ajuste' : `WCAG ${textLevel}`}
+          </span>
         </div>
-        <span
+
+        <div
           style={{
-            fontSize: '0.7rem',
-            fontWeight: 700,
-            padding: '0.2rem 0.45rem',
-            borderRadius: '9999px',
-            background: '#ffffff',
-            color: level === 'LOW' ? '#92400e' : STUDIO_COLORS.success,
-            border: '1px solid rgba(0,0,0,0.08)',
+            borderTop: `1px solid ${hasLowContrast ? '#FDE68A' : '#A7F3D0'}`,
+            paddingTop: '0.5rem',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: '0.5rem',
           }}
         >
-          {level === 'LOW' ? 'Ajuste' : level}
-        </span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', minWidth: 0 }}>
+            <span
+              aria-hidden="true"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                padding: '0.15rem 0.4rem',
+                borderRadius: '4px',
+                background: config.styleTokens.accent,
+                color: onAccentColor,
+                fontSize: '0.68rem',
+                fontWeight: 700,
+                border: '1px solid rgba(22, 22, 22, 0.12)',
+                flexShrink: 0,
+              }}
+            >
+              Aa
+            </span>
+            <div>
+              <div style={{ fontSize: '0.75rem', fontWeight: 600, color: STUDIO_COLORS.text }}>
+                Contraste Acento / Botón: {accentRoundedRatio}:1
+              </div>
+              <div style={{ fontSize: '0.7rem', color: accentLevel === 'LOW' ? '#92400E' : STUDIO_COLORS.success }}>
+                {accentLevel === 'LOW'
+                  ? 'Contraste bajo en botones — se ajustará automáticamente'
+                  : `Legibilidad en botón WCAG ${accentLevel}`}
+              </div>
+            </div>
+          </div>
+          <span
+            style={{
+              fontSize: '0.7rem',
+              fontWeight: 700,
+              padding: '0.2rem 0.45rem',
+              borderRadius: '9999px',
+              background: '#FFFFFF',
+              color: accentLevel === 'LOW' ? '#92400E' : STUDIO_COLORS.success,
+              border: '1px solid rgba(22, 22, 22, 0.08)',
+              whiteSpace: 'nowrap',
+            }}
+          >
+            {accentLevel === 'LOW' ? 'Ajuste' : `WCAG ${accentLevel}`}
+          </span>
+        </div>
       </div>
 
       <ControlPanel config={config} onChange={onChange} hideIdentity />
@@ -257,7 +332,7 @@ function SwatchDot({ color }: { color: string }) {
         height: '12px',
         borderRadius: '9999px',
         background: color,
-        border: '1px solid rgba(15, 23, 42, 0.2)',
+        border: '1px solid rgba(22, 22, 22, 0.2)',
         display: 'inline-block',
       }}
     />
