@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import type { SectionConfig, SectionStyleConfig, SiteConfig } from '@/lib/schemas/site-config.schema'
 import type { Artwork } from '@/lib/schemas/works.schema'
 import {
@@ -1320,11 +1320,15 @@ function ImageField({
   onChange: (value: string) => void
   onPick: () => void
 }) {
+  const inputId = useId()
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
-      <span style={{ fontSize: '0.75rem', fontWeight: 500, color: '#2B2926' }}>{label}</span>
+      <label htmlFor={inputId} style={{ fontSize: '0.75rem', fontWeight: 500, color: '#2B2926' }}>
+        {label}
+      </label>
       <div style={{ display: 'flex', gap: '0.35rem' }}>
         <input
+          id={inputId}
           type="text"
           value={value}
           onChange={(e) => onChange(e.target.value)}

@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
-import type { PageConfig, SectionConfig, SiteConfig } from '@/lib/schemas/site-config.schema'
+import { isSafeCssColor, type PageConfig, type SectionConfig, type SiteConfig } from '@/lib/schemas/site-config.schema'
 import type { Artwork } from '@/lib/schemas/works.schema'
+import { adjustForContrast, pickReadableOnColor } from '@/lib/tokens/contrast'
 import { generateTokenStyles } from '@/lib/tokens/token-engine'
 import { AnimationProvider } from '@/components/AnimationProvider'
 import AnnouncementBar from '@/components/templates/shared/AnnouncementBar'
@@ -38,13 +39,22 @@ export default function ImmersiveTemplate({
 }: Props) {
   const tokenCss = generateTokenStyles(config, '.qs-site-root')
   const visibleSections = page.sections.filter((s) => s.visible)
+  const rawAccent = config.styleTokens.accent?.trim()
+  const safeAccent = rawAccent && isSafeCssColor(rawAccent) ? rawAccent : '#c47a3a'
+  const rawImmersiveAccent = adjustForContrast(safeAccent, '#0a0a0a')
+  const immersiveAccent = isSafeCssColor(rawImmersiveAccent) ? rawImmersiveAccent : '#f5f5f5'
+  const immersiveOnAccent = pickReadableOnColor(immersiveAccent)
 
   const immersiveCss = `
     .qs-immersive-dialect {
       --color-bg: #0a0a0a;
       --color-text: #f5f5f5;
+      --color-accent: ${immersiveAccent};
+      --color-on-accent: ${immersiveOnAccent};
       --qs-bg: #0a0a0a;
       --qs-text: #f5f5f5;
+      --qs-accent: ${immersiveAccent};
+      --qs-on-accent: ${immersiveOnAccent};
       --color-surface: rgba(255,255,255,0.06);
       color-scheme: dark;
     }

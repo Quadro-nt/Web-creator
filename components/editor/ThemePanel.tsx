@@ -199,6 +199,7 @@ export default function ThemePanel({ config, onChange }: Props) {
               />
               <input
                 type="text"
+                aria-label="Código de color secundario suave"
                 value={config.styleTokens.secondaryBg ?? ''}
                 placeholder="Automático"
                 onChange={(e) => patchStyle({ secondaryBg: e.target.value || undefined })}

@@ -2,6 +2,7 @@ import { defineConfig } from '@playwright/test'
 
 export default defineConfig({
   timeout: 60000,
+  workers: 1,
   use: {
     baseURL: 'http://localhost:3000',
     navigationTimeout: 60000,

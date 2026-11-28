@@ -86,8 +86,10 @@ describe('ArtworkDetail', () => {
     expect(backLink.tagName.toLowerCase()).toBe('a')
     expect(backLink.getAttribute('href')).toBe('/sites/luna-vega')
 
-    const mainGrid = container.querySelector('main.qs-split-responsive')
+    const mainGrid = container.querySelector('main#qs-main-content.qs-split-responsive')
     expect(mainGrid).not.toBeNull()
+    const skipLink = screen.getByRole('link', { name: /saltar al contenido principal/i })
+    expect(skipLink.getAttribute('href')).toBe('#qs-main-content')
 
     expect(screen.getByText('Año')).toBeTruthy()
     expect(screen.getByText('Técnica')).toBeTruthy()

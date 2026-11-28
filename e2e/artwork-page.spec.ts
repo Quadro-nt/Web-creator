@@ -6,7 +6,7 @@ test.describe('Artwork page', () => {
     await page.goto(getArtworkUrl('luna-vega', 'formas-01'))
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Amanecer en el patio')
     await expect(page.getByText('Técnica')).toBeVisible()
-    await expect(page.getByText('óleo sobre lienzo')).toBeVisible()
+    await expect(page.getByText('óleo sobre lienzo', { exact: true })).toBeVisible()
   })
 
   test('Boton de WhatsApp en obra no vendida', async ({ page }) => {

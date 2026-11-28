@@ -94,6 +94,7 @@ export function ArtworkDetail({ artwork, artistSlug, config, relatedWorks }: Pro
       </nav>
 
       <main
+        id="qs-main-content"
         className="qs-split-responsive"
         style={{
           display: 'grid',
@@ -236,6 +237,9 @@ export function ArtworkDetail({ artwork, artistSlug, config, relatedWorks }: Pro
         <style
           dangerouslySetInnerHTML={{ __html: generateTokenStyles(config, '.qs-site-root') }}
         />
+        <a href="#qs-main-content" className="qs-skip-link">
+          Saltar al contenido principal
+        </a>
         <AnnouncementBar config={config} />
         {config.header && <SiteHeader config={config} artistSlug={artistSlug} />}
         <div style={{ flex: 1 }}>{inner}</div>

@@ -95,18 +95,21 @@ export default function ControlPanel({ config, onChange, hideIdentity = false }:
         </Field>
         <Field label="Color de fondo">
           <ColorInput
+            label="Color de fondo"
             value={config.styleTokens.background}
             onChange={(v) => onChange({ styleTokens: { ...config.styleTokens, background: v } })}
           />
         </Field>
         <Field label="Color de texto">
           <ColorInput
+            label="Color de texto"
             value={config.styleTokens.text}
             onChange={(v) => onChange({ styleTokens: { ...config.styleTokens, text: v } })}
           />
         </Field>
         <Field label="Color de acento">
           <ColorInput
+            label="Color de acento"
             value={config.styleTokens.accent}
             onChange={(v) => onChange({ styleTokens: { ...config.styleTokens, accent: v } })}
           />
@@ -389,7 +392,15 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
   )
 }
 
-function ColorInput({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+function ColorInput({
+  label,
+  value,
+  onChange,
+}: {
+  label: string
+  value: string
+  onChange: (v: string) => void
+}) {
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
       <input
@@ -400,6 +411,7 @@ function ColorInput({ value, onChange }: { value: string; onChange: (v: string) 
       />
       <input
         type="text"
+        aria-label={`${label} (hexadecimal)`}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         style={{ ...textInput, flex: 1 }}

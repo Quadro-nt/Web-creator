@@ -25,7 +25,7 @@ test.describe('Editor', () => {
   test('Guardar borrador no afecta el sitio publico', async ({ page }) => {
     await page.goto(getEditorUrl(TOKEN))
     await page.getByRole('button', { name: 'Guardar borrador' }).click()
-    await expect(page.getByRole('status')).toContainText('Guardado', { timeout: 10000 })
+    await expect(page.locator('header [role="status"]')).toContainText('Guardado', { timeout: 10000 })
 
     await page.goto(getPublicSiteUrl(ARTIST_SLUG))
     await expect(page.getByRole('heading', { level: 1 })).toContainText(PUBLISHED_TITLE)
@@ -34,7 +34,7 @@ test.describe('Editor', () => {
   test('Publicar actualiza el sitio publico', async ({ page }) => {
     await page.goto(getEditorUrl(TOKEN))
     await page.getByRole('button', { name: 'Publicar' }).click()
-    await expect(page.getByRole('status')).toContainText('Publicado', { timeout: 10000 })
+    await expect(page.locator('header [role="status"]')).toContainText('Publicado', { timeout: 10000 })
 
     await page.goto(getPublicSiteUrl(ARTIST_SLUG))
     await expect(page.getByRole('heading', { level: 1 })).toContainText(DRAFT_TITLE)
