@@ -1,4 +1,4 @@
-import { getArtistByUserId } from '../onboarding/artist-onboarding'
+import { getArtistBySlugAndUserId, getArtistsByUserId } from '../onboarding/artist-onboarding'
 import {
   ACCESS_COOKIE,
   SESSION_SENTINEL_TOKEN,
@@ -45,18 +45,24 @@ export async function verifyEditorRequest(
       return { ok: false, status: 401, error: 'Sesión inválida o expirada' }
     }
 
-    const artist = await getArtistByUserId(user.id, baseDir)
-    if (!artist) {
+    if (expectedSlug !== undefined) {
+      if (!isSafeArtistSlug(expectedSlug)) {
+        return { ok: false, status: 403, error: 'No autorizado para este artista' }
+      }
+      const owned = await getArtistBySlugAndUserId(expectedSlug, user.id, baseDir)
+      if (!owned) {
+        return { ok: false, status: 403, error: 'No autorizado para este artista' }
+      }
+      return { ok: true, artistSlug: owned.slug }
+    }
+
+    const artists = await getArtistsByUserId(user.id, baseDir)
+    const first = artists[0]
+    if (!first) {
       return { ok: false, status: 403, error: 'Aún no has creado tu sitio de artista' }
     }
 
-    if (expectedSlug !== undefined) {
-      if (!isSafeArtistSlug(expectedSlug) || artist.slug !== expectedSlug) {
-        return { ok: false, status: 403, error: 'No autorizado para este artista' }
-      }
-    }
-
-    return { ok: true, artistSlug: artist.slug }
+    return { ok: true, artistSlug: first.slug }
   }
 
   if (!token) {

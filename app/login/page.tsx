@@ -2,7 +2,7 @@ import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { AuthFormCard } from '@/components/auth/AuthFormCard'
 import { getSessionUserFromCookies } from '@/lib/auth/session'
-import { getArtistByUserId } from '@/lib/onboarding/artist-onboarding'
+import { getArtistsByUserId } from '@/lib/onboarding/artist-onboarding'
 
 export const dynamic = 'force-dynamic'
 
@@ -20,8 +20,8 @@ export default async function LoginPage({
 }) {
   const user = await getSessionUserFromCookies(cookies())
   if (user) {
-    const artist = await getArtistByUserId(user.id)
-    redirect(artist ? '/studio' : '/onboarding')
+    const artists = await getArtistsByUserId(user.id)
+    redirect(artists.length > 0 ? '/studio' : '/onboarding')
   }
 
   const initialError = pickQueryParam(searchParams?.error)
