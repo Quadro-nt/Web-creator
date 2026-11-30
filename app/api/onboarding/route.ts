@@ -64,9 +64,10 @@ export async function POST(request: Request) {
   }
 
   revalidatePath(`/sites/${result.slug}`, 'layout')
+  revalidatePath('/studio')
   return NextResponse.json({
     ok: true,
     slug: result.slug,
-    redirectTo: '/studio',
+    redirectTo: `/studio/${result.slug}`,
   })
 }

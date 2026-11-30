@@ -39,6 +39,10 @@ CREATE TABLE IF NOT EXISTS ai_logs (
   created_at timestamptz NOT NULL DEFAULT now()
 );
 
-ALTER TABLE artists ADD COLUMN IF NOT EXISTS owner_user_id uuid UNIQUE;
+ALTER TABLE artists ADD COLUMN IF NOT EXISTS owner_user_id uuid;
 ALTER TABLE artists ADD COLUMN IF NOT EXISTS owner_email text;
 ALTER TABLE artists ADD COLUMN IF NOT EXISTS display_name text;
+
+-- Multi-sitio: 1 user puede tener N artistas.
+ALTER TABLE artists DROP CONSTRAINT IF EXISTS artists_owner_user_id_key;
+CREATE INDEX IF NOT EXISTS artists_owner_user_id_idx ON artists(owner_user_id);

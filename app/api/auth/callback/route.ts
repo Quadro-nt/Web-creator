@@ -7,7 +7,7 @@ import {
   exchangeOAuthCode,
   parseCookieHeader,
 } from '@/lib/auth/session'
-import { getArtistByUserId } from '@/lib/onboarding/artist-onboarding'
+import { getArtistsByUserId } from '@/lib/onboarding/artist-onboarding'
 
 const VALID_TEMPLATES = new Set(['minimal-gallery', 'editorial', 'immersive'])
 const ACCESS_MAX_AGE_SECONDS = 60 * 60 * 24 * 7
@@ -42,12 +42,13 @@ export async function GET(request: Request) {
     return errorResponse
   }
 
-  const artist = await getArtistByUserId(result.user.id)
-  const dest = artist
-    ? '/studio'
-    : template
-      ? `/onboarding?template=${encodeURIComponent(template)}`
-      : '/onboarding'
+  const artists = await getArtistsByUserId(result.user.id)
+  const dest =
+    artists.length > 0
+      ? '/studio'
+      : template
+        ? `/onboarding?template=${encodeURIComponent(template)}`
+        : '/onboarding'
 
   const response = NextResponse.redirect(new URL(dest, request.url))
   response.cookies.set(

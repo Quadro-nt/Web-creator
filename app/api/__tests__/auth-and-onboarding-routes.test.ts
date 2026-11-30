@@ -17,6 +17,7 @@ const mockSignUp = jest.fn<(...args: unknown[]) => Promise<unknown>>()
 const mockSignInWithOAuth = jest.fn<(...args: unknown[]) => Promise<unknown>>()
 const mockExchangeCodeForSession = jest.fn<(...args: unknown[]) => Promise<unknown>>()
 const mockArtistsMaybeSingle = jest.fn<() => Promise<unknown>>()
+const mockArtistsOrder = jest.fn<() => Promise<unknown>>(async () => ({ data: [], error: null }))
 
 jest.mock('next/cache', () => ({
   revalidatePath: mockRevalidatePath,
@@ -51,6 +52,7 @@ jest.mock('@/lib/cloud/supabase-client', () => {
         select: () => ({
           eq: () => ({
             maybeSingle: () => mockArtistsMaybeSingle(),
+            order: () => mockArtistsOrder(),
           }),
         }),
       }),
@@ -107,6 +109,8 @@ describe('Auth & Onboarding API routes', () => {
     mockSignInWithOAuth.mockReset()
     mockExchangeCodeForSession.mockReset()
     mockArtistsMaybeSingle.mockReset()
+    mockArtistsOrder.mockReset()
+    mockArtistsOrder.mockResolvedValue({ data: [], error: null })
   })
 
   afterAll(async () => {
@@ -286,7 +290,7 @@ describe('Auth & Onboarding API routes', () => {
       expect(await res.json()).toEqual({ error: 'Debes iniciar sesión para crear tu sitio' })
     })
 
-    it('creates site, calls revalidatePath, rejects duplicate with 409, and login redirects to /studio', async () => {
+    it('creates multiple sites for the same user, rejects duplicate global slug with 409, and login redirects to /studio', async () => {
       const loginRes = await loginPost(
         new Request('http://localhost:3000/api/auth/login', {
           method: 'POST',
@@ -320,9 +324,10 @@ describe('Auth & Onboarding API routes', () => {
       expect(await createRes.json()).toEqual({
         ok: true,
         slug: 'taller-norte',
-        redirectTo: '/studio',
+        redirectTo: '/studio/taller-norte',
       })
       expect(mockRevalidatePath).toHaveBeenCalledWith('/sites/taller-norte', 'layout')
+      expect(mockRevalidatePath).toHaveBeenCalledWith('/studio')
 
       const publishedRaw = await readFile(
         path.join(tmpDir, 'data', 'artists', 'taller-norte', 'config.published.json'),
@@ -333,7 +338,7 @@ describe('Auth & Onboarding API routes', () => {
         identity: { siteTitle: 'Taller Norte' },
       })
 
-      const duplicateRes = await onboardingPost(
+      const secondSiteRes = await onboardingPost(
         new Request('http://localhost:3000/api/onboarding', {
           method: 'POST',
           headers: {
@@ -347,7 +352,28 @@ describe('Auth & Onboarding API routes', () => {
           }),
         })
       )
-      expect(duplicateRes.status).toBe(409)
+      expect(secondSiteRes.status).toBe(200)
+      expect(await secondSiteRes.json()).toEqual({
+        ok: true,
+        slug: 'otro-taller',
+        redirectTo: '/studio/otro-taller',
+      })
+
+      const duplicateSlugRes = await onboardingPost(
+        new Request('http://localhost:3000/api/onboarding', {
+          method: 'POST',
+          headers: {
+            'content-type': 'application/json',
+            cookie: cookieHeader,
+          },
+          body: JSON.stringify({
+            displayName: 'Repetido',
+            slug: 'taller-norte',
+            template: 'minimal-gallery',
+          }),
+        })
+      )
+      expect(duplicateSlugRes.status).toBe(409)
 
       const loginAfterRes = await loginPost(
         new Request('http://localhost:3000/api/auth/login', {

@@ -6,7 +6,7 @@ import {
   buildSessionCookieOptions,
   signInWithEmail,
 } from '@/lib/auth/session'
-import { getArtistByUserId } from '@/lib/onboarding/artist-onboarding'
+import { getArtistsByUserId } from '@/lib/onboarding/artist-onboarding'
 
 const ACCESS_MAX_AGE_SECONDS = 60 * 60 * 24 * 7
 const REFRESH_MAX_AGE_SECONDS = 60 * 60 * 24 * 30
@@ -37,10 +37,10 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: result.error }, { status: 401 })
   }
 
-  const artist = await getArtistByUserId(result.user.id)
+  const artists = await getArtistsByUserId(result.user.id)
   const response = NextResponse.json({
     ok: true,
-    redirectTo: artist ? '/studio' : '/onboarding',
+    redirectTo: artists.length > 0 ? '/studio' : '/onboarding',
   })
 
   response.cookies.set(

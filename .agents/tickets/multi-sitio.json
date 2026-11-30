@@ -1,0 +1,71 @@
+{
+  "ticket": "multi-sitio",
+  "tamano": "L",
+  "sensible": true,
+  "motor": "directo-con-verificador",
+  "objetivo": "Habilitar que 1 usuario autenticado pueda crear, gestionar, cambiar y eliminar N sitios desde el dashboard /studio y editor /studio/[slug].",
+  "verificacion": [
+    "npm test -- --passWithNoTests",
+    "npm run lint",
+    "npx tsc --noEmit",
+    "npm run build"
+  ],
+  "criterios": [
+    "supabase/schema.sql y supabase/migrations/2026-11-26-multi-sitio.sql eliminan la restricción UNIQUE de artists.owner_user_id y crean artists_owner_user_id_idx de forma idempotente",
+    "getArtistsByUserId, getArtistBySlugAndUserId, deleteArtistSiteForUser y createArtistSiteForUser soportan múltiples sitios por usuario verificando ownership en todo momento",
+    "DELETE /api/artists/[slug] exige sesión (401), validación exacta de confirmSlug (400), ownership (404) y retorna 200 al eliminar",
+    "/studio renderiza StudioDashboard (featured + otros sitios + borrado) y redirige a /login o /onboarding cuando corresponde",
+    "/studio/[slug] valida propiedad con getArtistBySlugAndUserId (404 si ajeno) y monta StudioTopBar con switcher + EditorClient",
+    "npm test -- --passWithNoTests, npm run lint, npx tsc --noEmit y npm run build pasan en verde",
+    "NO_VERIFICABLE (paso manual Lionel post-deploy): ejecutar supabase/migrations/2026-11-26-multi-sitio.sql en Supabase prod"
+  ],
+  "reglas_extra": "No ejecutar SQL ni cambios en producción, no tocar .env* ni data/artists/*/token.txt, publicar solo en squad/multi-sitio/integracion.",
+  "tareas": [
+    {
+      "id": "T1",
+      "objetivo": "Migración SQL idempotente, capa de onboarding/sesión multi-sitio, autorización y DELETE /api/artists/[slug]",
+      "archivos": [
+        "supabase/schema.sql",
+        "supabase/migrations/2026-11-26-multi-sitio.sql",
+        "lib/auth/session.ts",
+        "lib/onboarding/artist-onboarding.ts",
+        "lib/auth/verify-api-request.ts",
+        "app/api/artists/[slug]/route.ts",
+        "app/api/onboarding/route.ts",
+        "app/onboarding/page.tsx",
+        "app/onboarding/OnboardingForm.tsx",
+        "app/api/auth/login/route.ts",
+        "app/api/auth/callback/route.ts",
+        "app/login/page.tsx",
+        "app/signup/page.tsx"
+      ],
+      "criterios": ["Tests de onboarding, auth, verifyEditorRequest y DELETE /api/artists/[slug] pasan"],
+      "contrato": "getArtistsByUserId(userId): Promise<ArtistSummary[]>, getArtistBySlugAndUserId(slug, userId): Promise<ArtistSummary | null>, deleteArtistSiteForUser(...)",
+      "depende_de": []
+    },
+    {
+      "id": "T2",
+      "objetivo": "Dashboard /studio, editor /studio/[slug], StudioTopBar con switcher y suite de tests",
+      "archivos": [
+        "components/studio/SiteCard.tsx",
+        "components/studio/SiteListItem.tsx",
+        "components/studio/DeleteSiteModal.tsx",
+        "app/studio/StudioDashboard.tsx",
+        "app/studio/page.tsx",
+        "app/studio/[slug]/StudioTopBar.tsx",
+        "app/studio/[slug]/page.tsx",
+        "app/api/artists/[slug]/__tests__/delete.test.ts",
+        "app/studio/__tests__/dashboard-page.test.tsx",
+        "app/studio/__tests__/StudioDashboard.test.tsx",
+        "app/studio/[slug]/__tests__/editor-page.test.tsx",
+        "app/studio/[slug]/__tests__/StudioTopBar.test.tsx",
+        "components/studio/__tests__/DeleteSiteModal.test.tsx",
+        "components/studio/__tests__/SiteCard.test.tsx",
+        "components/studio/__tests__/SiteListItem.test.tsx"
+      ],
+      "criterios": ["Suites de dashboard, modal, cards, topbar y editor page pasan en verde"],
+      "contrato": "StudioDashboard + StudioTopBar + /studio/[slug]",
+      "depende_de": ["T1"]
+    }
+  ]
+}

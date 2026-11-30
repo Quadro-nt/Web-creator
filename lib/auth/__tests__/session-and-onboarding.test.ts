@@ -197,6 +197,7 @@ describe('file mode auth + onboarding + verifyEditorRequest flow', () => {
     const availAfter = await onboardingMod.isSlugAvailable('clara-mendez', tempDir)
     expect(availAfter.available).toBe(false)
 
+    // Multi-sitio: same user can create a second site; global duplicate slug still fails with 409
     const secondSite = await onboardingMod.createArtistSiteForUser(
       {
         userId: signInRes.user.id,
@@ -207,9 +208,37 @@ describe('file mode auth + onboarding + verifyEditorRequest flow', () => {
       },
       tempDir
     )
-    expect(secondSite).toMatchObject({ ok: false, status: 409 })
+    expect(secondSite.ok).toBe(true)
 
-    // verifyEditorRequest with sentinel header + valid cookie
+    const dupSlugSite = await onboardingMod.createArtistSiteForUser(
+      {
+        userId: signInRes.user.id,
+        email: signInRes.user.email,
+        displayName: 'Clara Dup',
+        slug: 'clara-mendez',
+        template: 'minimal-gallery',
+      },
+      tempDir
+    )
+    expect(dupSlugSite).toMatchObject({ ok: false, status: 409 })
+
+    const allSites = await onboardingMod.getArtistsByUserId(signInRes.user.id, tempDir)
+    expect(allSites.map((s) => s.slug)).toEqual(['clara-dos', 'clara-mendez'])
+
+    const ownedSecond = await onboardingMod.getArtistBySlugAndUserId(
+      'clara-dos',
+      signInRes.user.id,
+      tempDir
+    )
+    expect(ownedSecond?.slug).toBe('clara-dos')
+
+    const isolatedUser = await onboardingMod.getArtistsByUserId('other-user-id', tempDir)
+    expect(isolatedUser).toEqual([])
+    expect(
+      await onboardingMod.getArtistBySlugAndUserId('clara-dos', 'other-user-id', tempDir)
+    ).toBeNull()
+
+    // verifyEditorRequest with sentinel header + valid cookie for both owned sites
     const okReq = new Request('http://localhost/api/draft', {
       method: 'POST',
       headers: {
@@ -220,6 +249,14 @@ describe('file mode auth + onboarding + verifyEditorRequest flow', () => {
     const okVerify = await verifyApiMod.verifyEditorRequest(okReq, 'clara-mendez', undefined, tempDir)
     expect(okVerify).toEqual({ ok: true, artistSlug: 'clara-mendez' })
 
+    const okVerifySecond = await verifyApiMod.verifyEditorRequest(
+      okReq,
+      'clara-dos',
+      undefined,
+      tempDir
+    )
+    expect(okVerifySecond).toEqual({ ok: true, artistSlug: 'clara-dos' })
+
     // 403 for another artist slug
     const wrongSlugVerify = await verifyApiMod.verifyEditorRequest(
       okReq,
@@ -228,6 +265,27 @@ describe('file mode auth + onboarding + verifyEditorRequest flow', () => {
       tempDir
     )
     expect(wrongSlugVerify).toMatchObject({ ok: false, status: 403 })
+
+    // Delete site: 400 on mismatch, 404 for foreign owner, 200 on exact match
+    const badConfirm = await onboardingMod.deleteArtistSiteForUser(
+      { slug: 'clara-dos', userId: signInRes.user.id, confirmSlug: 'clara-mendez' },
+      tempDir
+    )
+    expect(badConfirm).toMatchObject({ ok: false, status: 400 })
+
+    const foreignDelete = await onboardingMod.deleteArtistSiteForUser(
+      { slug: 'clara-dos', userId: 'other-user-id', confirmSlug: 'clara-dos' },
+      tempDir
+    )
+    expect(foreignDelete).toMatchObject({ ok: false, status: 404 })
+
+    const okDelete = await onboardingMod.deleteArtistSiteForUser(
+      { slug: 'clara-dos', userId: signInRes.user.id, confirmSlug: ' clara-dos ' },
+      tempDir
+    )
+    expect(okDelete).toEqual({ ok: true })
+    const remainingSites = await onboardingMod.getArtistsByUserId(signInRes.user.id, tempDir)
+    expect(remainingSites.map((s) => s.slug)).toEqual(['clara-mendez'])
 
     // 401 when __session__ sent without cookie
     const noCookieReq = new Request('http://localhost/api/draft', {

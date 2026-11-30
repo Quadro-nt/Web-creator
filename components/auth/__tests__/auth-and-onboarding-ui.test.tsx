@@ -280,22 +280,28 @@ describe('OnboardingForm', () => {
     expect(nameInput).toHaveAttribute('aria-describedby', 'onboarding-form-error')
   })
 
-  it('selects template, submits POST /api/onboarding and redirects to /studio', async () => {
+  it('selects template, submits POST /api/onboarding and redirects to /studio/<slug>', async () => {
     const fetchMock = global.fetch as jest.MockedFunction<typeof fetch>
     fetchMock
       .mockResolvedValueOnce(
         createJsonResponse({ available: true, normalizedSlug: 'valeria-montes' })
       )
       .mockResolvedValueOnce(
-        createJsonResponse({ ok: true, slug: 'valeria-montes', redirectTo: '/studio' }, 201)
+        createJsonResponse(
+          { ok: true, slug: 'valeria-montes', redirectTo: '/studio/valeria-montes' },
+          201
+        )
       )
 
     render(
       <OnboardingForm
         userEmail="valeria@estudio.com"
         initialTemplate="minimal-gallery"
+        existingSiteCount={1}
       />
     )
+
+    expect(screen.getByRole('link', { name: /mis sitios/i })).toHaveAttribute('href', '/studio')
 
     fireEvent.change(screen.getByLabelText(/nombre artístico/i), {
       target: { value: 'Valeria Montes' },
@@ -332,7 +338,7 @@ describe('OnboardingForm', () => {
           }),
         })
       )
-      expect(mockPush).toHaveBeenCalledWith('/studio')
+      expect(mockPush).toHaveBeenCalledWith('/studio/valeria-montes')
       expect(mockRefresh).toHaveBeenCalled()
     })
   })
