@@ -10,9 +10,14 @@
       "price": 1200,
       "currency": "PEN",
       "sold": false,
-      "images": ["https://picsum.photos/seed/luna-1/800/1000"],
+      "images": [
+        "/demo/luna-vega/work-01.jpg"
+      ],
       "description": "Estudio en tonos cálidos sobre la luz suave de una mañana cualquiera.",
-      "tags": ["abstracto", "color"]
+      "tags": [
+        "abstracto",
+        "color"
+      ]
     },
     {
       "slug": "formas-02",
@@ -23,9 +28,14 @@
       "price": 900,
       "currency": "PEN",
       "sold": false,
-      "images": ["https://picsum.photos/seed/luna-2/800/1000"],
+      "images": [
+        "/demo/luna-vega/work-02.jpg"
+      ],
       "description": "Variaciones azules alrededor de un centro quieto.",
-      "tags": ["abstracto", "azul"]
+      "tags": [
+        "abstracto",
+        "azul"
+      ]
     },
     {
       "slug": "formas-03",
@@ -36,9 +46,14 @@
       "price": 2400,
       "currency": "PEN",
       "sold": false,
-      "images": ["https://picsum.photos/seed/luna-3/800/1000"],
+      "images": [
+        "/demo/luna-vega/work-03.jpg"
+      ],
       "description": "Planos limpios que se cruzan para sostener la primera luz.",
-      "tags": ["geometria", "abstracto"]
+      "tags": [
+        "geometria",
+        "abstracto"
+      ]
     },
     {
       "slug": "formas-04",
@@ -49,9 +64,13 @@
       "price": 800,
       "currency": "PEN",
       "sold": false,
-      "images": ["https://picsum.photos/seed/luna-4/800/1000"],
+      "images": [
+        "/demo/luna-vega/work-04.jpg"
+      ],
       "description": "Serie de pequeñas pulsaciones de color sobre fondo marfil.",
-      "tags": ["abstracto"]
+      "tags": [
+        "abstracto"
+      ]
     },
     {
       "slug": "formas-05",
@@ -62,9 +81,14 @@
       "price": 1800,
       "currency": "PEN",
       "sold": false,
-      "images": ["https://picsum.photos/seed/luna-5/800/1000"],
+      "images": [
+        "/demo/luna-vega/work-05.jpg"
+      ],
       "description": "Veladuras verticales que buscan una lluvia sin ruido.",
-      "tags": ["pastel", "abstracto"]
+      "tags": [
+        "pastel",
+        "abstracto"
+      ]
     },
     {
       "slug": "formas-06",
@@ -75,9 +99,13 @@
       "price": 1500,
       "currency": "PEN",
       "sold": false,
-      "images": ["https://picsum.photos/seed/luna-6/800/1000"],
+      "images": [
+        "/demo/luna-vega/work-06.jpg"
+      ],
       "description": "El paso entre dos habitaciones que no están en el mismo lugar.",
-      "tags": ["abstracto"]
+      "tags": [
+        "abstracto"
+      ]
     },
     {
       "slug": "formas-07",
@@ -88,9 +116,14 @@
       "price": 2800,
       "currency": "PEN",
       "sold": true,
-      "images": ["https://picsum.photos/seed/luna-7/800/1000"],
+      "images": [
+        "/demo/luna-vega/work-07.jpg"
+      ],
       "description": "Obra adquirida por colección privada en Santiago.",
-      "tags": ["abstracto", "destacada"]
+      "tags": [
+        "abstracto",
+        "destacada"
+      ]
     },
     {
       "slug": "formas-08",
@@ -101,9 +134,14 @@
       "price": 1300,
       "currency": "PEN",
       "sold": false,
-      "images": ["https://picsum.photos/seed/luna-8/800/1000"],
+      "images": [
+        "/demo/luna-vega/work-08.jpg"
+      ],
       "description": "Una línea que sostiene todo el peso del cuadro.",
-      "tags": ["abstracto", "paisaje"]
+      "tags": [
+        "abstracto",
+        "paisaje"
+      ]
     },
     {
       "slug": "formas-09",
@@ -114,9 +152,14 @@
       "price": 3200,
       "currency": "PEN",
       "sold": false,
-      "images": ["https://picsum.photos/seed/luna-9/800/1000"],
+      "images": [
+        "/demo/luna-vega/work-09.jpg"
+      ],
       "description": "Pintura hecha por capas, cada una esperando a la anterior.",
-      "tags": ["abstracto", "gran-formato"]
+      "tags": [
+        "abstracto",
+        "gran-formato"
+      ]
     },
     {
       "slug": "formas-10",
@@ -127,9 +170,13 @@
       "price": 950,
       "currency": "PEN",
       "sold": false,
-      "images": ["https://picsum.photos/seed/luna-10/800/1000"],
+      "images": [
+        "/demo/luna-vega/work-10.jpg"
+      ],
       "description": "Dos manchas que conversan sin tocarse.",
-      "tags": ["abstracto"]
+      "tags": [
+        "abstracto"
+      ]
     },
     {
       "slug": "formas-11",
@@ -140,9 +187,13 @@
       "price": 2000,
       "currency": "PEN",
       "sold": false,
-      "images": ["https://picsum.photos/seed/luna-11/800/1000"],
+      "images": [
+        "/demo/luna-vega/work-11.jpg"
+      ],
       "description": "Zonas de color que buscan quedarse quietas.",
-      "tags": ["abstracto"]
+      "tags": [
+        "abstracto"
+      ]
     },
     {
       "slug": "formas-12",
@@ -153,9 +204,15 @@
       "price": 3500,
       "currency": "PEN",
       "sold": false,
-      "images": ["https://picsum.photos/seed/luna-12/800/1000"],
+      "images": [
+        "/demo/luna-vega/work-12.jpg"
+      ],
       "description": "Pieza central de la serie, pintada durante el invierno limeño.",
-      "tags": ["abstracto", "gran-formato", "destacada"]
+      "tags": [
+        "abstracto",
+        "gran-formato",
+        "destacada"
+      ]
     }
   ]
 }

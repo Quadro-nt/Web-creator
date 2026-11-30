@@ -60,24 +60,71 @@
           "visible": true,
           "content": {
             "text": "Marco Torres (Lima, 1988) retrata la ciudad desde sus esquinas. Trabaja en analógico y digital, siempre sin flash, siempre a pie.",
-            "photoUrl": "https://picsum.photos/seed/marco-bio/600/800"
+            "photoUrl": "/demo/marco-torres/portrait.jpg"
           }
         },
         {
           "id": "s4",
-          "type": "exhibitions",
-          "variant": "timeline",
+          "type": "press",
+          "variant": "cards",
           "visible": true,
           "content": {
-            "exhibitions": [
-              { "title": "Calles paralelas", "year": 2024, "place": "Centro de la Imagen, Lima" },
-              { "title": "Rutas cortas", "year": 2022, "place": "Galería Impakto, Barranco" },
-              { "title": "Primer plano", "year": 2020, "place": "ICPNA, Miraflores" }
+            "title": "Prensa y publicaciones",
+            "items": [
+              {
+                "title": "La geometría silenciosa de la Lima cotidiana",
+                "publication": "Revista Arte & Ciudad",
+                "year": 2024,
+                "quote": "Torres evita el espectáculo y encuentra arquitectura emocional en mercados, paraderos y fachadas gastadas."
+              },
+              {
+                "title": "Portfolio: Calles paralelas",
+                "publication": "Ojo Analógico",
+                "year": 2023,
+                "quote": "Una mirada paciente en formato medio sobre la memoria urbana de Barranco y el Rímac."
+              }
             ]
           }
         },
         {
           "id": "s5",
+          "type": "exhibitions",
+          "variant": "timeline",
+          "visible": true,
+          "content": {
+            "exhibitions": [
+              {
+                "title": "Calles paralelas",
+                "year": 2024,
+                "place": "Centro de la Imagen, Lima"
+              },
+              {
+                "title": "Rutas cortas",
+                "year": 2022,
+                "place": "Galería Impakto, Barranco"
+              },
+              {
+                "title": "Primer plano",
+                "year": 2020,
+                "place": "ICPNA, Miraflores"
+              }
+            ]
+          }
+        },
+        {
+          "id": "s6",
+          "type": "cta",
+          "variant": "banner",
+          "visible": true,
+          "content": {
+            "title": "Ediciones firmadas y encargos editoriales",
+            "description": "Copias de archivo en papel algodón firmadas y numeradas (edición de 10). Consultas para ensayos fotográficos y publicaciones.",
+            "buttonText": "Solicitar catálogo",
+            "buttonHref": "#contact"
+          }
+        },
+        {
+          "id": "s7",
           "type": "contact",
           "variant": "form",
           "visible": true,
@@ -91,7 +138,7 @@
   ],
   "identity": {
     "siteTitle": "Marco Torres Fotografía",
-    "coverImageUrl": "https://picsum.photos/seed/marco-cover/1600/900",
-    "ogImageUrl": "https://picsum.photos/seed/marco-og/1200/630"
+    "coverImageUrl": "/demo/marco-torres/cover.jpg",
+    "ogImageUrl": "/demo/marco-torres/cover.jpg"
   }
 }

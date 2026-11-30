@@ -5,6 +5,7 @@ import { Button } from '@/components/Button'
 import { ContentWrapper } from '@/components/ContentWrapper'
 import CategoryGridClient from './CategoryGridClient'
 import NewsletterSection from './NewsletterSection'
+import VideoPlayerClient from './VideoPlayerClient'
 import { buildWhatsappUrl, parseVideoEmbedUrl, sanitizeExternalUrl, sanitizeHref } from './template-helpers'
 
 type Props = {
@@ -106,7 +107,7 @@ function FeaturedWorkSection({ section, config, works, artistSlug }: Props) {
         </span>
       )}
       <h2 style={{ margin: 0, fontSize: 'var(--text-3xl)', fontWeight: 400 }}>{work.title}</h2>
-      <p style={{ margin: 0, fontSize: 'var(--text-sm)', opacity: 0.7 }}>
+      <p style={{ margin: 0, fontSize: 'var(--text-sm)', opacity: 0.82 }}>
         {work.medium} — {work.year} · {work.dimensions}
       </p>
       {work.price !== undefined && !work.sold && (
@@ -115,7 +116,7 @@ function FeaturedWorkSection({ section, config, works, artistSlug }: Props) {
         </p>
       )}
       {work.sold && (
-        <span style={{ fontSize: 'var(--text-xs)', letterSpacing: '0.15em', textTransform: 'uppercase', opacity: 0.6 }}>
+        <span style={{ fontSize: 'var(--text-xs)', letterSpacing: '0.15em', textTransform: 'uppercase', opacity: 0.82 }}>
           Obra vendida
         </span>
       )}
@@ -198,13 +199,13 @@ function StatementSection({ section, config }: { section: SectionConfig; config:
         style={{
           padding: '4.5rem 2rem',
           backgroundColor: 'var(--color-accent)',
-          color: 'var(--color-bg)',
+          color: 'var(--color-on-accent, var(--color-bg))',
         }}
       >
         <ContentWrapper width={config.sizes.contentWidth}>
           <div style={{ maxWidth: '760px', margin: '0 auto', textAlign: 'center' }}>
             {eyebrow && (
-              <span style={{ display: 'block', fontSize: 'var(--text-xs)', letterSpacing: '0.25em', textTransform: 'uppercase', opacity: 0.8, marginBottom: '1rem' }}>
+              <span style={{ display: 'block', fontSize: 'var(--text-xs)', letterSpacing: '0.25em', textTransform: 'uppercase', opacity: 0.9, marginBottom: '1rem' }}>
                 {eyebrow}
               </span>
             )}
@@ -212,7 +213,7 @@ function StatementSection({ section, config }: { section: SectionConfig; config:
               “{quote}”
             </blockquote>
             {author && (
-              <p style={{ margin: '1.5rem 0 0', fontSize: 'var(--text-sm)', letterSpacing: '0.12em', textTransform: 'uppercase', opacity: 0.85 }}>
+              <p style={{ margin: '1.5rem 0 0', fontSize: 'var(--text-sm)', letterSpacing: '0.12em', textTransform: 'uppercase', opacity: 0.9 }}>
                 — {author}
               </p>
             )}
@@ -235,7 +236,7 @@ function StatementSection({ section, config }: { section: SectionConfig; config:
             <blockquote style={{ margin: 0, fontFamily: 'var(--font-heading)', fontSize: 'var(--text-2xl)', lineHeight: 1.45, fontWeight: 400 }}>
               {quote}
             </blockquote>
-            {author && <p style={{ margin: '1rem 0 0', fontSize: 'var(--text-sm)', opacity: 0.65 }}>— {author}</p>}
+            {author && <p style={{ margin: '1rem 0 0', fontSize: 'var(--text-sm)', opacity: 0.8 }}>— {author}</p>}
           </div>
         </ContentWrapper>
       </section>
@@ -254,7 +255,7 @@ function StatementSection({ section, config }: { section: SectionConfig; config:
           <blockquote style={{ margin: 0, fontFamily: 'var(--font-heading)', fontSize: 'var(--text-3xl)', lineHeight: 1.4, fontStyle: 'italic', fontWeight: 400 }}>
             “{quote}”
           </blockquote>
-          {author && <p style={{ margin: '1.25rem 0 0', fontSize: 'var(--text-sm)', opacity: 0.65 }}>— {author}</p>}
+          {author && <p style={{ margin: '1.25rem 0 0', fontSize: 'var(--text-sm)', opacity: 0.8 }}>— {author}</p>}
         </div>
       </ContentWrapper>
     </section>
@@ -295,7 +296,7 @@ function GallerySection({ section, config }: { section: SectionConfig; config: S
   const header = (
     <div style={{ marginBottom: '2rem' }}>
       {title && <h2 style={{ margin: '0 0 0.4rem', fontSize: 'var(--text-2xl)', fontWeight: 400 }}>{title}</h2>}
-      {subtitle && <p style={{ margin: 0, opacity: 0.65, fontSize: 'var(--text-sm)' }}>{subtitle}</p>}
+      {subtitle && <p style={{ margin: 0, opacity: 0.82, fontSize: 'var(--text-sm)' }}>{subtitle}</p>}
     </div>
   )
 
@@ -323,7 +324,7 @@ function GallerySection({ section, config }: { section: SectionConfig; config: S
                 <div style={{ aspectRatio: '4/3', overflow: 'hidden', borderRadius: 'var(--radius-media)', border: 'var(--card-border)' }}>
                   <img src={img.url} alt={img.caption ?? title} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
                 </div>
-                {img.caption && <figcaption style={{ marginTop: '0.5rem', fontSize: 'var(--text-xs)', opacity: 0.7 }}>{img.caption}</figcaption>}
+                {img.caption && <figcaption style={{ marginTop: '0.5rem', fontSize: 'var(--text-xs)', opacity: 0.82 }}>{img.caption}</figcaption>}
               </figure>
             ))}
           </div>
@@ -341,7 +342,7 @@ function GallerySection({ section, config }: { section: SectionConfig; config: S
             {images.map((img, i) => (
               <figure key={i} style={{ margin: '0 0 1rem', breakInside: 'avoid' }}>
                 <img src={img.url} alt={img.caption ?? title} style={{ width: '100%', height: 'auto', display: 'block', borderRadius: 'var(--radius-media)' }} />
-                {img.caption && <figcaption style={{ marginTop: '0.4rem', fontSize: 'var(--text-xs)', opacity: 0.7 }}>{img.caption}</figcaption>}
+                {img.caption && <figcaption style={{ marginTop: '0.4rem', fontSize: 'var(--text-xs)', opacity: 0.82 }}>{img.caption}</figcaption>}
               </figure>
             ))}
           </div>
@@ -363,7 +364,7 @@ function GallerySection({ section, config }: { section: SectionConfig; config: S
               <div style={{ aspectRatio: '1', overflow: 'hidden', borderRadius: 'var(--radius-media)', border: 'var(--card-border)' }}>
                 <img src={img.url} alt={img.caption ?? title} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
               </div>
-              {img.caption && <figcaption style={{ marginTop: '0.5rem', fontSize: 'var(--text-xs)', opacity: 0.7 }}>{img.caption}</figcaption>}
+              {img.caption && <figcaption style={{ marginTop: '0.5rem', fontSize: 'var(--text-xs)', opacity: 0.82 }}>{img.caption}</figcaption>}
             </figure>
           ))}
         </div>
@@ -404,11 +405,11 @@ function PressSection({ section, config }: { section: SectionConfig; config: Sit
                     gap: '0.5rem',
                   }}
                 >
-                  <div style={{ fontSize: 'var(--text-xs)', opacity: 0.6, letterSpacing: '0.1em', textTransform: 'uppercase' }}>
+                  <div style={{ fontSize: 'var(--text-xs)', opacity: 0.8, letterSpacing: '0.1em', textTransform: 'uppercase' }}>
                     {item.publication}{item.year ? ` · ${item.year}` : ''}
                   </div>
                   <h3 style={{ margin: 0, fontSize: 'var(--text-lg)', fontWeight: 500 }}>{item.title}</h3>
-                  {item.quote && <p style={{ margin: 0, fontSize: 'var(--text-sm)', opacity: 0.8, lineHeight: 1.6 }}>“{item.quote}”</p>}
+                  {item.quote && <p style={{ margin: 0, fontSize: 'var(--text-sm)', opacity: 0.85, lineHeight: 1.6 }}>“{item.quote}”</p>}
                   {safeUrl && (
                     <a href={safeUrl} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--color-accent)', fontSize: 'var(--text-sm)', marginTop: 'auto' }}>
                       Leer publicación →
@@ -433,10 +434,10 @@ function PressSection({ section, config }: { section: SectionConfig; config: Sit
             return (
               <li key={i} style={{ padding: '1.25rem 0', borderBottom: '1px solid currentColor', display: 'flex', justifyContent: 'space-between', gap: '1.5rem', alignItems: 'baseline', flexWrap: 'wrap' }}>
                 <div>
-                  <span style={{ fontSize: 'var(--text-xs)', opacity: 0.55, marginRight: '0.75rem' }}>{item.year}</span>
+                  <span style={{ fontSize: 'var(--text-xs)', opacity: 0.8, marginRight: '0.75rem' }}>{item.year}</span>
                   <strong style={{ fontWeight: 500 }}>{item.title}</strong>
-                  <span style={{ opacity: 0.65, marginLeft: '0.75rem', fontSize: 'var(--text-sm)' }}>{item.publication}</span>
-                  {item.quote && <p style={{ margin: '0.4rem 0 0', fontSize: 'var(--text-sm)', opacity: 0.75 }}>“{item.quote}”</p>}
+                  <span style={{ opacity: 0.82, marginLeft: '0.75rem', fontSize: 'var(--text-sm)' }}>{item.publication}</span>
+                  {item.quote && <p style={{ margin: '0.4rem 0 0', fontSize: 'var(--text-sm)', opacity: 0.85 }}>“{item.quote}”</p>}
                 </div>
                 {safeUrl && (
                   <a href={safeUrl} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--color-accent)', fontSize: 'var(--text-sm)' }}>
@@ -456,17 +457,26 @@ function VideoSection({ section, config }: { section: SectionConfig; config: Sit
   const title = (section.content.title as string) ?? ''
   const caption = (section.content.caption as string) ?? ''
   const embedUrl = parseVideoEmbedUrl(section.content.url)
+  const posterUrl = sanitizeExternalUrl(section.content.posterUrl)
 
   const player = embedUrl ? (
-    <div style={{ position: 'relative', width: '100%', aspectRatio: '16/9', background: '#000', borderRadius: 'var(--radius-media)', overflow: 'hidden' }}>
-      <iframe
-        src={embedUrl}
+    posterUrl ? (
+      <VideoPlayerClient
+        embedUrl={embedUrl}
+        posterUrl={posterUrl}
         title={title || 'Video del artista'}
-        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-        allowFullScreen
-        style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', border: 0 }}
       />
-    </div>
+    ) : (
+      <div style={{ position: 'relative', width: '100%', aspectRatio: '16/9', background: '#000', borderRadius: 'var(--radius-media)', overflow: 'hidden' }}>
+        <iframe
+          src={embedUrl}
+          title={title || 'Video del artista'}
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+          allowFullScreen
+          style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', border: 0 }}
+        />
+      </div>
+    )
   ) : (
     <div style={{ aspectRatio: '16/9', border: '1px dashed currentColor', borderRadius: 'var(--radius-media)', opacity: 0.45, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '2rem', textAlign: 'center' }}>
       <p style={{ margin: 0 }}>Pega un enlace válido de YouTube o Vimeo en el inspector.</p>
@@ -480,7 +490,7 @@ function VideoSection({ section, config }: { section: SectionConfig; config: Sit
           <div className="qs-split-responsive" style={{ display: 'grid', gridTemplateColumns: '1fr 1.4fr', gap: '2.5rem', alignItems: 'center' }}>
             <div>
               {title && <h2 style={{ margin: '0 0 0.75rem', fontSize: 'var(--text-2xl)', fontWeight: 400 }}>{title}</h2>}
-              {caption && <p style={{ margin: 0, opacity: 0.75, lineHeight: 1.7 }}>{caption}</p>}
+              {caption && <p style={{ margin: 0, opacity: 0.82, lineHeight: 1.7 }}>{caption}</p>}
             </div>
             {player}
           </div>
@@ -494,7 +504,7 @@ function VideoSection({ section, config }: { section: SectionConfig; config: Sit
       <ContentWrapper width={config.sizes.contentWidth}>
         {title && <h2 style={{ margin: '0 0 1.25rem', fontSize: 'var(--text-2xl)', fontWeight: 400 }}>{title}</h2>}
         {player}
-        {caption && <p style={{ margin: '0.85rem 0 0', opacity: 0.7, fontSize: 'var(--text-sm)' }}>{caption}</p>}
+        {caption && <p style={{ margin: '0.85rem 0 0', opacity: 0.82, fontSize: 'var(--text-sm)' }}>{caption}</p>}
       </ContentWrapper>
     </section>
   )
@@ -529,13 +539,13 @@ function CtaSection({ section, config, artistSlug }: { section: SectionConfig; c
               textAlign: 'center',
             }}
           >
-            <span style={{ fontSize: 'var(--text-xs)', letterSpacing: '0.2em', textTransform: 'uppercase', opacity: 0.65, display: 'block', marginBottom: '0.6rem' }}>
+            <span style={{ fontSize: 'var(--text-xs)', letterSpacing: '0.2em', textTransform: 'uppercase', opacity: 0.82, display: 'block', marginBottom: '0.6rem' }}>
               Lista de encargos
             </span>
             <h2 style={{ margin: '0 0 0.75rem', fontSize: 'var(--text-2xl)', fontWeight: 700 }}>
               Cupos cerrados por ahora
             </h2>
-            <p style={{ margin: 0, opacity: 0.8, lineHeight: 1.65 }}>{closedMessage}</p>
+            <p style={{ margin: 0, opacity: 0.85, lineHeight: 1.65 }}>{closedMessage}</p>
           </div>
         </ContentWrapper>
       </section>
@@ -547,7 +557,7 @@ function CtaSection({ section, config, artistSlug }: { section: SectionConfig; c
       <section className="qs-section-pad" style={{ padding: '4rem 2rem', textAlign: 'center' }}>
         <ContentWrapper width={config.sizes.contentWidth}>
           <h2 style={{ margin: '0 0 0.75rem', fontSize: 'var(--text-2xl)', fontWeight: 400 }}>{title}</h2>
-          {description && <p style={{ margin: '0 auto 1.5rem', maxWidth: '580px', opacity: 0.75, lineHeight: 1.7 }}>{description}</p>}
+          {description && <p style={{ margin: '0 auto 1.5rem', maxWidth: '580px', opacity: 0.85, lineHeight: 1.7 }}>{description}</p>}
           <Button shape={config.button.shape} style={config.button.style} href={href}>
             {buttonText}
           </Button>
@@ -574,7 +584,7 @@ function CtaSection({ section, config, artistSlug }: { section: SectionConfig; c
           >
             <div>
               <h2 style={{ margin: '0 0 0.5rem', fontSize: 'var(--text-2xl)', fontWeight: 400 }}>{title}</h2>
-              {description && <p style={{ margin: 0, opacity: 0.75, lineHeight: 1.65 }}>{description}</p>}
+              {description && <p style={{ margin: 0, opacity: 0.85, lineHeight: 1.65 }}>{description}</p>}
             </div>
             <Button shape={config.button.shape} style={config.button.style} href={href}>
               {buttonText}
@@ -597,7 +607,7 @@ function CtaSection({ section, config, artistSlug }: { section: SectionConfig; c
           }}
         >
           <h2 style={{ margin: '0 0 0.75rem', fontSize: 'var(--text-3xl)', fontWeight: 400 }}>{title}</h2>
-          {description && <p style={{ margin: '0 auto 1.75rem', maxWidth: '600px', opacity: 0.8, lineHeight: 1.7 }}>{description}</p>}
+          {description && <p style={{ margin: '0 auto 1.75rem', maxWidth: '600px', opacity: 0.85, lineHeight: 1.7 }}>{description}</p>}
           <Button shape={config.button.shape} style={config.button.style} href={href}>
             {buttonText}
           </Button>

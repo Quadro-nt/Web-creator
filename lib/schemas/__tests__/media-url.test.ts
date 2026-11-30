@@ -19,13 +19,17 @@ describe('isAllowedMediaUrl & mediaUrlSchema', () => {
     }
   })
 
-  it('acepta rutas locales seguras /uploads/<slug>/<file> y rechaza path traversal', () => {
+  it('acepta rutas locales seguras /uploads/<slug>/<file> y /demo/<slug>/<file> y rechaza path traversal', () => {
     expect(isAllowedMediaUrl('/uploads/luna-vega/obra-1.jpg')).toBe(true)
     expect(mediaUrlSchema.safeParse('/uploads/luna-vega/obra-1.jpg').success).toBe(true)
+    expect(isAllowedMediaUrl('/demo/luna-vega/work-01.jpg')).toBe(true)
+    expect(mediaUrlSchema.safeParse('/demo/luna-vega/work-01.jpg').success).toBe(true)
 
     const invalidLocalPaths = [
       '/uploads/luna-vega/../secret.jpg',
       '/uploads/../secret.jpg',
+      '/demo/../secret.jpg',
+      '/demo/luna-vega/../secret.jpg',
       '/uploads/luna-vega/sub/obra-1.jpg',
       '/public/luna-vega/obra-1.jpg',
     ]

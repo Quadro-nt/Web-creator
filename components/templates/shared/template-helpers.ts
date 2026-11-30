@@ -35,7 +35,9 @@ export function sanitizeExternalUrl(raw: unknown): string | null {
   const trimmed = raw.trim()
   if (!trimmed) return null
   if (/^https?:\/\//i.test(trimmed)) return trimmed
-  if (trimmed.startsWith('/uploads/') && !trimmed.includes('..')) return trimmed
+  if ((trimmed.startsWith('/uploads/') || trimmed.startsWith('/demo/')) && !trimmed.includes('..')) {
+    return trimmed
+  }
   return null
 }
 

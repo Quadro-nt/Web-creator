@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { FONT_FAMILY_NAMES } from '@/lib/tokens/font-catalog'
 import { RESERVED_PAGE_SLUGS } from './reserved-page-slugs'
 
-const SAFE_UPLOAD_PATH_RE = /^\/uploads\/[a-z0-9-]+\/[a-zA-Z0-9._-]+$/
+const SAFE_LOCAL_MEDIA_PATH_RE = /^\/(?:uploads|demo)\/[a-z0-9-]+\/[a-zA-Z0-9._-]+$/
 const SUPABASE_HOST_RE = /^(?:[a-z0-9-]+\.)+supabase\.co$/i
 const SUPABASE_PUBLIC_STORAGE_PREFIX = '/storage/v1/object/public/'
 const DANGEROUS_SCHEME_RE = /^(?:javascript|data|vbscript):/i
@@ -45,7 +45,7 @@ export function isAllowedMediaUrl(value: string): boolean {
   if (hasTraversalOrUnsafeChars(value)) return false
 
   if (value.startsWith('/')) {
-    return SAFE_UPLOAD_PATH_RE.test(value) && !value.includes('..')
+    return SAFE_LOCAL_MEDIA_PATH_RE.test(value) && !value.includes('..')
   }
 
   let parsed: URL
