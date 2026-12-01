@@ -20,12 +20,19 @@ export type SessionTokens = {
   refreshToken?: string
 }
 
+export type LocalArtistEntry = {
+  slug: string
+  displayName: string | null
+  updatedAt: string
+}
+
 export type LocalAuthUserRecord = {
   id: string
   email: string
   passwordHash: string
   artistSlug?: string
   displayName?: string
+  artistSlugs?: LocalArtistEntry[]
 }
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/

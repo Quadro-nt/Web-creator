@@ -1,9 +1,9 @@
 import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { OnboardingForm } from '@/app/onboarding/OnboardingForm'
-import { getSessionUserFromCookies } from '@/lib/auth/session'
+import { getSessionUserFromCookies, hasRefreshCookie } from '@/lib/auth/session'
 import {
-  getArtistByUserId,
+  getArtistsByUserId,
   type TemplateChoice,
 } from '@/lib/onboarding/artist-onboarding'
 
@@ -25,27 +25,31 @@ function parseTemplateParam(
   return raw as TemplateChoice
 }
 
-/** Server page for artist onboarding, guarding against unauthenticated or already-onboarded users. */
+/** Server page for artist onboarding, allowing authenticated users to create their first or additional site. */
 export default async function OnboardingPage({
   searchParams,
 }: {
   searchParams?: { template?: string | string[] }
 }) {
-  const user = await getSessionUserFromCookies(cookies())
+  const cookieStore = cookies()
+  const user = await getSessionUserFromCookies(cookieStore)
   if (!user) {
+    if (hasRefreshCookie(cookieStore)) {
+      redirect('/api/auth/refresh?next=/onboarding')
+    }
     redirect('/login')
   }
 
-  const existingSite = await getArtistByUserId(user.id)
-  if (existingSite) {
-    redirect('/studio')
-  }
-
+  const existingSites = await getArtistsByUserId(user.id)
   const initialTemplate = parseTemplateParam(searchParams?.template)
 
   return (
     <main className="min-h-screen bg-[#FAF8F5] px-4 py-10 text-[#161616] sm:py-14">
-      <OnboardingForm userEmail={user.email} initialTemplate={initialTemplate} />
+      <OnboardingForm
+        userEmail={user.email}
+        initialTemplate={initialTemplate}
+        existingSiteCount={existingSites.length}
+      />
     </main>
   )
 }

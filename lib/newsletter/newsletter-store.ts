@@ -79,7 +79,7 @@ export async function listSubscribers(
       throw new Error(error.message)
     }
 
-    return (data ?? []).map((row) => ({
+    return (data ?? []).map((row: { email: unknown; created_at: unknown }) => ({
       email: String(row.email),
       createdAt: String(row.created_at),
     }))

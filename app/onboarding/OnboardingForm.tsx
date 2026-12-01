@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState, type FormEvent } from 'react'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { normalizeArtistSlug } from '@/lib/auth/reserved-slugs'
 import type { TemplateChoice } from '@/lib/onboarding/artist-onboarding'
@@ -8,6 +9,7 @@ import type { TemplateChoice } from '@/lib/onboarding/artist-onboarding'
 export type OnboardingFormProps = {
   userEmail: string
   initialTemplate?: TemplateChoice
+  existingSiteCount?: number
 }
 
 type SlugStatus =
@@ -59,7 +61,7 @@ const TEMPLATE_OPTIONS: Array<{
 ]
 
 /** Onboarding wizard form for claiming an artist subdomain and creating the initial site. */
-export function OnboardingForm({ userEmail, initialTemplate }: OnboardingFormProps) {
+export function OnboardingForm({ userEmail, initialTemplate, existingSiteCount = 0 }: OnboardingFormProps) {
   const router = useRouter()
   const [displayName, setDisplayName] = useState('')
   const [slug, setSlug] = useState('')
@@ -212,14 +214,24 @@ export function OnboardingForm({ userEmail, initialTemplate }: OnboardingFormPro
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={handleLogout}
-          disabled={isLoggingOut}
-          className="rounded-lg border border-[#161616]/15 px-3 py-1.5 text-xs font-medium text-[#161616]/70 transition hover:border-[#161616]/35 hover:text-[#161616] disabled:opacity-50"
-        >
-          {isLoggingOut ? 'Saliendo...' : 'Cerrar sesión'}
-        </button>
+        <div className="flex items-center gap-2">
+          {existingSiteCount > 0 && (
+            <Link
+              href="/studio"
+              className="rounded-lg border border-[#161616]/15 px-3 py-1.5 text-xs font-medium text-[#161616]/80 transition hover:border-[#161616]/35 hover:text-[#161616]"
+            >
+              ← Mis sitios
+            </Link>
+          )}
+          <button
+            type="button"
+            onClick={handleLogout}
+            disabled={isLoggingOut}
+            className="rounded-lg border border-[#161616]/15 px-3 py-1.5 text-xs font-medium text-[#161616]/70 transition hover:border-[#161616]/35 hover:text-[#161616] disabled:opacity-50"
+          >
+            {isLoggingOut ? 'Saliendo...' : 'Cerrar sesión'}
+          </button>
+        </div>
       </header>
 
       <div className="rounded-2xl border border-[#161616]/12 bg-white/85 p-6 shadow-sm backdrop-blur-sm sm:p-9">

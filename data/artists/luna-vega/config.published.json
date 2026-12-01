@@ -41,7 +41,10 @@
           "type": "cover",
           "variant": "minimal",
           "visible": true,
-          "content": { "title": "Luna Vega", "subtitle": "Pintora — Lima, Perú" }
+          "content": {
+            "title": "Luna Vega",
+            "subtitle": "Pintora — Lima, Perú"
+          }
         },
         {
           "id": "s2",
@@ -52,38 +55,102 @@
         },
         {
           "id": "s3",
-          "type": "bio",
-          "variant": "simple",
+          "type": "statement",
+          "variant": "editorial",
           "visible": true,
           "content": {
-            "text": "Luna Vega es una pintora limeña que explora la abstracción geométrica y el color como lenguaje emocional. Sus obras cuelgan en colecciones privadas de Perú y Chile."
+            "eyebrow": "Sobre la serie",
+            "quote": "Cada plano de color es una habitación silenciosa donde la luz de la mañana decide qué permanece.",
+            "author": "Luna Vega"
           }
         },
         {
           "id": "s4",
+          "type": "featured-work",
+          "variant": "split",
+          "visible": true,
+          "content": {
+            "eyebrow": "Obra destacada",
+            "workSlug": "formas-01",
+            "note": "Pintada al óleo sobre lino belga tras estudiar la luz rasante de invierno en Barranco."
+          }
+        },
+        {
+          "id": "s5",
+          "type": "gallery",
+          "variant": "grid",
+          "visible": true,
+          "content": {
+            "title": "En el taller",
+            "subtitle": "Cuadernos de pigmento, bastidores y pruebas de color",
+            "images": [
+              {
+                "url": "/demo/luna-vega/studio-01.jpg",
+                "caption": "Paleta de óleos y tierras naturales"
+              },
+              {
+                "url": "/demo/luna-vega/studio-02.jpg",
+                "caption": "Bastidores en preparación"
+              },
+              {
+                "url": "/demo/luna-vega/portrait.jpg",
+                "caption": "Luna Vega en su taller de Barranco"
+              }
+            ]
+          }
+        },
+        {
+          "id": "s6",
+          "type": "bio",
+          "variant": "split",
+          "visible": true,
+          "content": {
+            "heading": "Biografía",
+            "text": "Luna Vega es una pintora limeña que explora la abstracción geométrica y el color como lenguaje emocional. Sus obras cuelgan en colecciones privadas de Perú y Chile.",
+            "photoUrl": "/demo/luna-vega/portrait.jpg"
+          }
+        },
+        {
+          "id": "s7",
           "type": "exhibitions",
           "variant": "list",
           "visible": true,
           "content": {
             "exhibitions": [
-              { "title": "Formas Silenciosas", "year": 2024, "place": "Galería Lucía, Lima" },
-              { "title": "Cromática", "year": 2023, "place": "CC Ricardo Palma, Miraflores" }
+              {
+                "title": "Formas Silenciosas",
+                "year": 2024,
+                "place": "Galería Lucía, Lima"
+              },
+              {
+                "title": "Cromática",
+                "year": 2023,
+                "place": "CC Ricardo Palma, Miraflores"
+              },
+              {
+                "title": "Luz interior",
+                "year": 2022,
+                "place": "Sala Miró Quesada, Lima"
+              }
             ]
           }
         },
         {
-          "id": "s5",
+          "id": "s8",
           "type": "contact",
           "variant": "simple",
           "visible": true,
-          "content": { "email": "luna@ejemplo.com", "instagram": "@lunavega.arte" }
+          "content": {
+            "email": "luna@ejemplo.com",
+            "instagram": "@lunavega.arte"
+          }
         }
       ]
     }
   ],
   "identity": {
     "siteTitle": "Luna Vega — Arte",
-    "coverImageUrl": "https://picsum.photos/seed/luna-cover/1600/900",
-    "ogImageUrl": "https://picsum.photos/seed/luna-og/1200/630"
+    "coverImageUrl": "/demo/luna-vega/cover.jpg",
+    "ogImageUrl": "/demo/luna-vega/cover.jpg"
   }
 }

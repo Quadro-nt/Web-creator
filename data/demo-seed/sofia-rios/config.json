@@ -1,0 +1,130 @@
+{
+  "template": "immersive",
+  "styleTokens": {
+    "background": "#faf7f2",
+    "text": "#1a1a1a",
+    "accent": "#8b4513",
+    "fontPair": "fraunces-nunito",
+    "spacing": "normal",
+    "artworkTreatment": "bleed",
+    "secondaryBg": "#efe9e0"
+  },
+  "button": {
+    "shape": "rounded",
+    "style": "outlined",
+    "buyText": "Contactar"
+  },
+  "sizes": {
+    "typeScale": "large",
+    "artworkSize": "large",
+    "columns": "2",
+    "contentWidth": "full"
+  },
+  "animations": {
+    "scrollReveal": "bold",
+    "hoverEffect": "zoom",
+    "pageTransition": "fade"
+  },
+  "navigation": {
+    "type": "side",
+    "sticky": true
+  },
+  "pages": [
+    {
+      "slug": "home",
+      "title": "Sofía Ríos",
+      "isHome": true,
+      "showInNav": true,
+      "sections": [
+        {
+          "id": "s1",
+          "type": "cover",
+          "variant": "cinematic",
+          "visible": true,
+          "content": {
+            "title": "Sofía Ríos",
+            "subtitle": "Escultura e instalación"
+          }
+        },
+        {
+          "id": "s2",
+          "type": "artworks",
+          "variant": "mosaic",
+          "visible": true,
+          "content": {}
+        },
+        {
+          "id": "s3",
+          "type": "featured-work",
+          "variant": "spotlight",
+          "visible": true,
+          "content": {
+            "eyebrow": "Instalación principal",
+            "workSlug": "instalacion-01",
+            "note": "Acero corten oxidado y haz de luz calibrado para cámara oscura."
+          }
+        },
+        {
+          "id": "s4",
+          "type": "video",
+          "variant": "split",
+          "visible": true,
+          "content": {
+            "title": "Proceso en taller — Acero y luz",
+            "caption": "Registro del montaje, oxidación controlada y pruebas lumínicas previas a la exposición en sala.",
+            "url": "https://vimeo.com/76979871",
+            "posterUrl": "/demo/sofia-rios/video-poster.jpg"
+          }
+        },
+        {
+          "id": "s5",
+          "type": "statement",
+          "variant": "centered",
+          "visible": true,
+          "content": {
+            "eyebrow": "Declaración",
+            "quote": "La oscuridad no oculta la materia: le devuelve el peso exacto de su silencio.",
+            "author": "Sofía Ríos"
+          }
+        },
+        {
+          "id": "s6",
+          "type": "bio",
+          "variant": "simple",
+          "visible": true,
+          "content": {
+            "text": "Sofía Ríos trabaja la escultura y la instalación desde el gesto mínimo. Sus piezas buscan la oscuridad como material y el silencio como forma."
+          }
+        },
+        {
+          "id": "s7",
+          "type": "exhibitions",
+          "variant": "timeline",
+          "visible": true,
+          "content": {
+            "exhibitions": [
+              { "title": "Cuarto propio", "year": 2024, "place": "MALI, Lima" },
+              { "title": "Peso ausente", "year": 2023, "place": "Galería 80m2, Barranco" },
+              { "title": "Muda", "year": 2022, "place": "Fundación Wiese, Lima" }
+            ]
+          }
+        },
+        {
+          "id": "s8",
+          "type": "contact",
+          "variant": "simple",
+          "visible": true,
+          "content": {
+            "email": "sofia@ejemplo.com",
+            "instagram": "@sofiarios.estudio"
+          }
+        }
+      ]
+    }
+  ],
+  "identity": {
+    "siteTitle": "Sofía Ríos",
+    "coverImageUrl": "/demo/sofia-rios/cover.jpg",
+    "ogImageUrl": "/demo/sofia-rios/cover.jpg"
+  }
+}

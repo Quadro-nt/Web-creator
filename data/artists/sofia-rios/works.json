@@ -10,9 +10,14 @@
       "price": 4200,
       "currency": "USD",
       "sold": false,
-      "images": ["https://picsum.photos/seed/sofia-1/800/1000"],
+      "images": [
+        "/demo/sofia-rios/work-01.jpg"
+      ],
       "description": "Habitación cerrada en la que solo entra un hilo de luz por hora.",
-      "tags": ["instalacion", "luz"]
+      "tags": [
+        "instalacion",
+        "luz"
+      ]
     },
     {
       "slug": "instalacion-02",
@@ -23,9 +28,14 @@
       "price": 1800,
       "currency": "USD",
       "sold": false,
-      "images": ["https://picsum.photos/seed/sofia-2/800/1000"],
+      "images": [
+        "/demo/sofia-rios/work-02.jpg"
+      ],
       "description": "Serie de tres figuras sin rostro, cocidas en atmósfera reductora.",
-      "tags": ["escultura", "ceramica"]
+      "tags": [
+        "escultura",
+        "ceramica"
+      ]
     },
     {
       "slug": "instalacion-03",
@@ -36,9 +46,14 @@
       "price": 5600,
       "currency": "USD",
       "sold": false,
-      "images": ["https://picsum.photos/seed/sofia-3/800/1000"],
+      "images": [
+        "/demo/sofia-rios/work-03.jpg"
+      ],
       "description": "Escultura ambiental, pensada para interior oscuro.",
-      "tags": ["escultura", "bronce"]
+      "tags": [
+        "escultura",
+        "bronce"
+      ]
     },
     {
       "slug": "instalacion-04",
@@ -49,9 +64,14 @@
       "price": 3200,
       "currency": "USD",
       "sold": true,
-      "images": ["https://picsum.photos/seed/sofia-4/800/1000"],
+      "images": [
+        "/demo/sofia-rios/work-04.jpg"
+      ],
       "description": "Vendida al Museo MALI para su colección permanente.",
-      "tags": ["instalacion", "destacada"]
+      "tags": [
+        "instalacion",
+        "destacada"
+      ]
     },
     {
       "slug": "instalacion-05",
@@ -62,9 +82,14 @@
       "price": 2800,
       "currency": "USD",
       "sold": false,
-      "images": ["https://picsum.photos/seed/sofia-5/800/1000"],
+      "images": [
+        "/demo/sofia-rios/work-05.jpg"
+      ],
       "description": "Columna hueca que suena al golpearla.",
-      "tags": ["escultura", "hierro"]
+      "tags": [
+        "escultura",
+        "hierro"
+      ]
     },
     {
       "slug": "instalacion-06",
@@ -75,9 +100,14 @@
       "price": 1500,
       "currency": "USD",
       "sold": false,
-      "images": ["https://picsum.photos/seed/sofia-6/800/1000"],
+      "images": [
+        "/demo/sofia-rios/work-06.jpg"
+      ],
       "description": "Pareja de piezas enfrentadas por un espejo central.",
-      "tags": ["escultura", "ceramica"]
+      "tags": [
+        "escultura",
+        "ceramica"
+      ]
     },
     {
       "slug": "instalacion-07",
@@ -88,9 +118,14 @@
       "price": 2400,
       "currency": "USD",
       "sold": false,
-      "images": ["https://picsum.photos/seed/sofia-7/800/1000"],
+      "images": [
+        "/demo/sofia-rios/work-07.jpg"
+      ],
       "description": "Serie hecha con restos del incendio de 2023 en Áncash.",
-      "tags": ["escultura", "madera"]
+      "tags": [
+        "escultura",
+        "madera"
+      ]
     },
     {
       "slug": "instalacion-08",
@@ -101,9 +136,14 @@
       "price": 5200,
       "currency": "USD",
       "sold": false,
-      "images": ["https://picsum.photos/seed/sofia-8/800/1000"],
+      "images": [
+        "/demo/sofia-rios/work-08.jpg"
+      ],
       "description": "Instalación para espacio cúbico, requiere oscuridad total.",
-      "tags": ["instalacion", "textil"]
+      "tags": [
+        "instalacion",
+        "textil"
+      ]
     },
     {
       "slug": "instalacion-09",
@@ -114,9 +154,14 @@
       "price": 1200,
       "currency": "USD",
       "sold": false,
-      "images": ["https://picsum.photos/seed/sofia-9/800/1000"],
+      "images": [
+        "/demo/sofia-rios/work-09.jpg"
+      ],
       "description": "Pieza única de porcelana sin esmaltar.",
-      "tags": ["escultura", "porcelana"]
+      "tags": [
+        "escultura",
+        "porcelana"
+      ]
     },
     {
       "slug": "instalacion-10",
@@ -127,9 +172,15 @@
       "price": 6400,
       "currency": "USD",
       "sold": false,
-      "images": ["https://picsum.photos/seed/sofia-10/800/1000"],
+      "images": [
+        "/demo/sofia-rios/work-10.jpg"
+      ],
       "description": "Figura vertical, pieza central de la exposición 2025.",
-      "tags": ["escultura", "bronce", "destacada"]
+      "tags": [
+        "escultura",
+        "bronce",
+        "destacada"
+      ]
     },
     {
       "slug": "instalacion-11",
@@ -140,9 +191,13 @@
       "price": 2000,
       "currency": "USD",
       "sold": false,
-      "images": ["https://picsum.photos/seed/sofia-11/800/1000"],
+      "images": [
+        "/demo/sofia-rios/work-11.jpg"
+      ],
       "description": "Trabajo de piso que se reconfigura en cada montaje.",
-      "tags": ["instalacion"]
+      "tags": [
+        "instalacion"
+      ]
     },
     {
       "slug": "instalacion-12",
@@ -153,9 +208,14 @@
       "price": 7200,
       "currency": "USD",
       "sold": false,
-      "images": ["https://picsum.photos/seed/sofia-12/800/1000"],
+      "images": [
+        "/demo/sofia-rios/work-12.jpg"
+      ],
       "description": "Habitación habitable, ocho objetos dispuestos en penumbra.",
-      "tags": ["instalacion", "gran-formato"]
+      "tags": [
+        "instalacion",
+        "gran-formato"
+      ]
     }
   ]
 }

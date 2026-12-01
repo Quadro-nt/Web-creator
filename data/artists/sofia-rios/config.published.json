@@ -55,6 +55,40 @@
         },
         {
           "id": "s3",
+          "type": "featured-work",
+          "variant": "spotlight",
+          "visible": true,
+          "content": {
+            "eyebrow": "Instalación principal",
+            "workSlug": "instalacion-01",
+            "note": "Acero corten oxidado y haz de luz calibrado para cámara oscura."
+          }
+        },
+        {
+          "id": "s4",
+          "type": "video",
+          "variant": "split",
+          "visible": true,
+          "content": {
+            "title": "Proceso en taller — Acero y luz",
+            "caption": "Registro del montaje, oxidación controlada y pruebas lumínicas previas a la exposición en sala.",
+            "url": "https://vimeo.com/76979871",
+            "posterUrl": "/demo/sofia-rios/video-poster.jpg"
+          }
+        },
+        {
+          "id": "s5",
+          "type": "statement",
+          "variant": "centered",
+          "visible": true,
+          "content": {
+            "eyebrow": "Declaración",
+            "quote": "La oscuridad no oculta la materia: le devuelve el peso exacto de su silencio.",
+            "author": "Sofía Ríos"
+          }
+        },
+        {
+          "id": "s6",
           "type": "bio",
           "variant": "simple",
           "visible": true,
@@ -63,20 +97,32 @@
           }
         },
         {
-          "id": "s4",
+          "id": "s7",
           "type": "exhibitions",
           "variant": "timeline",
           "visible": true,
           "content": {
             "exhibitions": [
-              { "title": "Cuarto propio", "year": 2024, "place": "MALI, Lima" },
-              { "title": "Peso ausente", "year": 2023, "place": "Galería 80m2, Barranco" },
-              { "title": "Muda", "year": 2022, "place": "Fundación Wiese, Lima" }
+              {
+                "title": "Cuarto propio",
+                "year": 2024,
+                "place": "MALI, Lima"
+              },
+              {
+                "title": "Peso ausente",
+                "year": 2023,
+                "place": "Galería 80m2, Barranco"
+              },
+              {
+                "title": "Muda",
+                "year": 2022,
+                "place": "Fundación Wiese, Lima"
+              }
             ]
           }
         },
         {
-          "id": "s5",
+          "id": "s8",
           "type": "contact",
           "variant": "simple",
           "visible": true,
@@ -90,7 +136,7 @@
   ],
   "identity": {
     "siteTitle": "Sofía Ríos",
-    "coverImageUrl": "https://picsum.photos/seed/sofia-cover/1600/900",
-    "ogImageUrl": "https://picsum.photos/seed/sofia-og/1200/630"
+    "coverImageUrl": "/demo/sofia-rios/cover.jpg",
+    "ogImageUrl": "/demo/sofia-rios/cover.jpg"
   }
 }

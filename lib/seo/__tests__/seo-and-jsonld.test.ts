@@ -28,7 +28,7 @@ describe('SEO generateMetadata for artist sites and artworks', () => {
     expect(meta.openGraph).toMatchObject({
       title: 'Luna Vega — Arte',
       type: 'website',
-      images: [{ url: 'https://picsum.photos/seed/luna-og/1200/630' }],
+      images: [{ url: '/demo/luna-vega/cover.jpg' }],
     })
   })
 
@@ -41,7 +41,7 @@ describe('SEO generateMetadata for artist sites and artworks', () => {
     expect(meta.openGraph).toMatchObject({
       title: 'Luna Vega — Arte — Amanecer en el patio',
       type: 'article',
-      images: [{ url: 'https://picsum.photos/seed/luna-1/800/1000' }],
+      images: [{ url: '/demo/luna-vega/work-01.jpg' }],
     })
   })
 })
