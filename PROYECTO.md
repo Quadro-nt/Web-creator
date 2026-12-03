@@ -49,7 +49,10 @@ npx playwright test
 ## Publicación y despliegue
 
 - Auto-deploy en main: Sí
-- Preview / CI: Despliegue productivo ligado a `main` (Vercel / GitHub Actions). Los agentes publican en `squad/<ticket>/integracion` y Lionel aprueba el merge final a `main`.
+- Auto-merge con risk-gate: Sí
+- Preview / CI: Despliegue productivo ligado a `main` (Vercel + GitHub Actions `ci-auto-merge.yml`). Los agentes publican en `squad/<ticket>/integracion` y abren el PR hacia `main` (`gh pr create`).
+  - **Sin zona roja (S, M y L):** cuando `risk-gate` (incluye `escanear-fugas.py`) y `Quality Checks & Tests` (`npm test`, `npm run lint`, `tsc --noEmit`, `npm run build`) pasan en verde, GitHub Actions hace squash-merge automático a `main`, borra la rama y dispara `VERCEL_DEPLOY_HOOK` si está configurado.
+  - **Con zona roja** (`data/artists/*/token.txt`, `supabase/migrations/**`, `middleware.ts`, `lib/auth/**`, `app/api/auth/**`, `hooks/**`, `vercel.json`, `.github/{workflows,scripts}/`, `.squad/`, `.claude/`, `.env*` no-example, pagos/billing) o etiqueta `no-automerge`: `risk-gate` bloquea el auto-merge, etiqueta `needs-human-review` y escala a Lionel.
 
 ## Zonas que no tocar sin aprobación de Lionel
 

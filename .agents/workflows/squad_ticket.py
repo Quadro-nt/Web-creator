@@ -10,7 +10,9 @@ import datetime
 import fnmatch
 import json
 import os
+import stat
 import subprocess
+import sys
 
 ESQUEMA_EJECUTOR = {
     "type": "object",
@@ -65,8 +67,17 @@ PROTEGIDOS = [
 MAX_RONDAS = 2
 
 
+def es_subruta(ruta, padre):
+    try:
+        return os.path.commonpath([os.path.abspath(ruta), os.path.abspath(padre)]) == os.path.abspath(padre)
+    except ValueError:
+        return False
+
+
 def asegurar_dependencias_wt(ruta_wt, repo_raiz):
-    """Crea junction/symlink a node_modules del repo principal si falta en el worktree."""
+    """Crea junction/symlink a node_modules solo si el worktree vive fuera del repo principal."""
+    if es_subruta(ruta_wt, repo_raiz):
+        return False
     nm_src = os.path.join(repo_raiz, "node_modules")
     nm_dst = os.path.join(ruta_wt, "node_modules")
     if not os.path.isdir(nm_src) or os.path.exists(nm_dst):
@@ -80,7 +91,15 @@ def asegurar_dependencias_wt(ruta_wt, repo_raiz):
 
 def limpiar_dependencias_wt(ruta_wt):
     nm_dst = os.path.join(ruta_wt, "node_modules")
-    if os.path.islink(nm_dst) or (os.name == "nt" and os.path.isdir(nm_dst)):
+    if not os.path.lexists(nm_dst):
+        return
+    es_enlace = os.path.islink(nm_dst)
+    if not es_enlace and os.name == "nt":
+        try:
+            es_enlace = bool(os.lstat(nm_dst).st_file_attributes & stat.FILE_ATTRIBUTE_REPARSE_POINT)
+        except OSError:
+            es_enlace = False
+    if es_enlace:
         try:
             os.rmdir(nm_dst) if os.name == "nt" else os.unlink(nm_dst)
         except OSError:
@@ -89,6 +108,10 @@ def limpiar_dependencias_wt(ruta_wt):
 
 def sh(cmd, cwd, timeout=900):
     """Corre un comando y devuelve (ok, salida recortada)."""
+    env = os.environ.copy()
+    bin_dir = os.path.join(os.getcwd(), "node_modules", ".bin")
+    if os.path.isdir(bin_dir):
+        env["PATH"] = bin_dir + os.pathsep + env.get("PATH", "")
     r = subprocess.run(
         cmd,
         cwd=cwd,
@@ -98,6 +121,7 @@ def sh(cmd, cwd, timeout=900):
         encoding="utf-8",
         errors="replace",
         timeout=timeout,
+        env=env,
     )
     salida = (r.stdout + "\n" + r.stderr).strip()
     return r.returncode == 0, salida[-3000:]
@@ -176,6 +200,67 @@ def capas(tareas):
     return resultado
 
 
+def _peor_pct(bolsas, prefijo):
+    vals = [bolsas[k]["pct"] for k in (prefijo + "_semanal", prefijo + "_5h") if k in bolsas]
+    return min(vals) if vals else None
+
+
+def revisar_cuotas_preflight(repo_raiz):
+    """Consulta cuota.py si existe; valida Gemini >= 15% y avisa si conviene /swarm."""
+    ruta_cuota = os.path.join(repo_raiz, ".squad", "scripts", "cuota.py")
+    if not os.path.exists(ruta_cuota):
+        ruta_cuota = os.path.join(repo_raiz, "scripts", "cuota.py")
+    if not os.path.exists(ruta_cuota):
+        return None
+    try:
+        r = subprocess.run(
+            [sys.executable, ruta_cuota],
+            cwd=repo_raiz,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=40,
+        )
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        log("AVISO: no se pudo consultar cuota.py (" + str(exc) + ").")
+        return None
+    if r.returncode != 0 or not r.stdout.strip():
+        log("AVISO: cuota.py no devolvió datos útiles; se continúa sin bloqueo.")
+        return None
+    try:
+        datos = json.loads(r.stdout)
+    except ValueError:
+        return None
+
+    bolsas = datos.get("bolsas", {})
+    peor_gemini = _peor_pct(bolsas, "gemini")
+    peor_cg = _peor_pct(bolsas, "claude_gpt")
+    log(
+        "Cuotas inicio -> Gemini Models: "
+        + (str(peor_gemini) + "%" if peor_gemini is not None else "n/d")
+        + " | Claude/GPT: "
+        + (str(peor_cg) + "%" if peor_cg is not None else "n/d")
+    )
+    if peor_gemini is not None and peor_gemini < 15:
+        if peor_cg is not None and peor_cg >= 15:
+            raise RuntimeError(
+                "Gemini Models en estado CRITICO (" + str(peor_gemini) + "% < 15%). "
+                "run_workflow solo usa tiers Gemini; usa /swarm para rutear a Claude/GPT-OSS ("
+                + str(peor_cg) + "%)."
+            )
+        raise RuntimeError(
+            "ESCALATION: Gemini Models (" + str(peor_gemini) + "%) y Claude/GPT ("
+            + str(peor_cg) + "%) bajo 15%."
+        )
+    if peor_gemini is not None and peor_gemini < 30 and peor_cg is not None and peor_cg >= 30:
+        log(
+            "AVISO: Gemini Models bajo 30% (" + str(peor_gemini) + "%), mientras Claude and GPT models tiene "
+            + str(peor_cg) + "%. Se recomienda /swarm para aprovechar Claude/GPT-OSS."
+        )
+    return {"bolsas": bolsas, "motor_sugerido": datos.get("motor_sugerido")}
+
+
 # ---------------------------------------------------------------- preflight
 phase("Preflight")
 ticket = json.load(open(args["ticket_file"], encoding="utf-8"))
@@ -187,6 +272,8 @@ reglas = ticket.get("reglas_extra", "")
 dir_trabajo = os.path.join(repo, ".worktrees")
 os.makedirs(dir_trabajo, exist_ok=True)
 wt_int = os.path.join(dir_trabajo, nombre + "-integracion")
+
+cuotas_inicio = revisar_cuotas_preflight(repo)
 
 estado = git("status --porcelain", repo)
 rama_base_repo = git("rev-parse --abbrev-ref HEAD", repo).strip()
@@ -204,6 +291,7 @@ log("Ticket " + nombre + ": " + str(len(ticket["tareas"])) + " tareas. Base verd
 
 registro = {
     "inicio": datetime.datetime.now().isoformat(timespec="minutes"),
+    "cuotas_inicio": cuotas_inicio,
     "rondas_compuerta": 0,
     "rondas_verificacion": 0,
     "tareas": {},
@@ -232,11 +320,12 @@ async def ejecutar(t):
         "Eres ejecutor del escuadron Quadro. Lee .squad/CONSTITUCION.md y .agents/agents/ejecutor.md. "
         "Respeta la lista cerrada de archivos y no publiques al remoto."
     )
+    modelo_tier = "pro" if t.get("complejidad") == "dificil" else "flash"
     a = agent(
         sistema,
         type_name="self",
         workspace="share",
-        model="flash",
+        model=modelo_tier,
         role=t["id"] + ": " + t["objetivo"][:50],
     )
     res = await a(prompt_tarea(t), schema=ESQUEMA_EJECUTOR)
@@ -267,6 +356,7 @@ async def ejecutar(t):
 def integrar(ramas):
     """Une ramas en la rama de integracion usando un worktree local (.worktrees/)."""
     if os.path.exists(wt_int):
+        limpiar_dependencias_wt(wt_int)
         git("worktree remove --force " + wt_int, repo)
     git("worktree add " + wt_int + " " + rama_int, repo)
     try:

@@ -1,4 +1,4 @@
-<!-- Copia de quadro-squad (commit ff6dda7). No editar aqui: se edita en quadro-squad. -->
+<!-- Copia de quadro-squad (commit af1210c). No editar aqui: se edita en quadro-squad. -->
 
 # Rol: Verificador final
 

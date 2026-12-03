@@ -1,8 +1,8 @@
-<!-- Copia de quadro-squad (commit ff6dda7). No editar aqui: se edita en quadro-squad. -->
+<!-- Copia de quadro-squad (commit af1210c). No editar aqui: se edita en quadro-squad. -->
 
 # Constitución de los escuadrones Quadro
 
-> Versión 1.0 — Antigravity nativo (`/swarm`, `/teamwork`, `run_workflow`), autonomía de `commit`/`push` con revisión de secretos y menos fricción de aprobaciones.
+> Versión 1.1 — Antigravity nativo (`/swarm`, `/teamwork`, `run_workflow`), autonomía de `commit`/`push` con revisión de secretos y auto-merge condicionado a CI + `risk-gate` en repos con auto-deploy.
 > Solo Lionel puede autorizar cambios a este documento. Todo agente que trabaje en un proyecto de Quadro la lee antes de cualquier otra cosa.
 
 ## Art. 1 — Jerarquía
@@ -25,10 +25,12 @@ Si un nivel inferior pide algo que un nivel superior prohíbe, el agente no lo h
   1. los comandos de verificación de `PROYECTO.md`, y
   2. la **revisión automática de secretos** (`escanear-fugas.py`).
 - Puede hacer `push` siempre a ramas de trabajo (`squad/<ticket>/*`, `feat/*`, `fix/*`).
-- Puede integrar y hacer `push` a `main` en tickets S y M no sensibles **solo cuando `PROYECTO.md` declare explícitamente `Auto-deploy en main: No`**. Si `Auto-deploy en main: Sí` (o no está confirmado, o el ticket es L/sensible), hace `push` de `squad/<ticket>/integracion` y deja el merge final a `main` para Lionel.
+- Puede integrar y hacer `push` a `main` en tickets S y M no sensibles **solo cuando `PROYECTO.md` declare explícitamente `Auto-deploy en main: No`**.
+- Cuando `PROYECTO.md` declare `Auto-deploy en main: Sí` **y** `Auto-merge con risk-gate: Sí`, el escuadrón hace `git push -u origin squad/<ticket>/integracion` y abre el PR hacia `main` (`gh pr create`). El workflow de GitHub Actions (`risk-gate` + CI + `escanear-fugas.py`) evalúa las rutas del diff: si no toca zona roja y todo el CI pasa en verde, GitHub hace el squash-merge a `main`, borra la rama y dispara el despliegue automáticamente; si toca zona roja (esquema/migraciones DB, auth, pagos, `.github/workflows/`, `.github/scripts/`, `Dockerfile`, `docker-compose*`, `data/`, `.squad/`) o lleva etiqueta `no-automerge`, bloquea el auto-merge, etiqueta `needs-human-review` y escala a Lionel.
+- Si `Auto-deploy en main: Sí` **sin** `Auto-merge con risk-gate: Sí` (o sin confirmar), hace `push` de `squad/<ticket>/integracion` y deja el merge final a `main` para Lionel.
 
 ### Exclusivo de Lionel
-- **Desplegar a producción** (`vercel --prod`, VPS/SSH, tiendas, bots en vivo, migraciones productivas) y mergear a `main` cuando `main` auto-despliega a producción.
+- **Desplegar manualmente a producción** (`vercel --prod`, VPS/SSH, tiendas, bots en vivo, migraciones productivas) y aprobar/mergear a `main` los PRs bloqueados por `risk-gate` (zona roja) o en repos sin `Auto-merge con risk-gate: Sí`.
 - Aprobar el **Gate previo** en tickets **L**, tickets **sensibles** (pagos, precios, datos reales de clientes, auth/permisos, integraciones críticas en vivo) o tickets ambiguos.
 - Hacer `git push --force` o reescribir historial remoto.
 - Modificar esta constitución, los roles, el ruteo o las reglas de `seguridad/`.
