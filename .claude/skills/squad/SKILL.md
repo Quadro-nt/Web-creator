@@ -25,20 +25,21 @@ Lee estos archivos en orden. No saltes ninguno.
 
 Luego ejecuta:
 ```
-python C:\dev\ORCA\quadro-squad\scripts\cuota.py --texto
+python .squad/scripts/cuota.py --texto
 ```
-Usa el ruteo recomendado para asignar modelos a cada rol en el ticket.
+(si no existe `.squad/scripts/cuota.py`, usa `python C:\dev\ORCA\quadro-squad\scripts\cuota.py --texto`).
+Usa el ruteo dinámico recomendado para asignar modelos a cada rol en el ticket.
 
 **Quién ejecuta (obligatorio):**
-- El modelo de cada tarea sale **solo** de la salida de `cuota.py` (roles `ejecutor_s`, `ejecutor_m`,
-  `ejecutor_sensible`, `ejecutor_dificil`). Los ejecutores son **Gemini (`agy`)**; Claude Code solo aparece
-  como último recurso cuando `cuota.py` lo indica.
+- El modelo de cada tarea sale **solo** de la salida dinámica de `cuota.py` (roles `ejecutor_s`, `ejecutor_m`,
+  `ejecutor_sensible`, `ejecutor_dificil`), que elige el modelo más barato capaz entre **Gemini (`Hydrogen`/`Neon`)**,
+  **GPT-OSS (`gpt-oss-120b-medium`)** y **Claude (`claude-sonnet-5-5-*`)** según cuota disponible.
 - **Ignora los nombres "Orca" y "Antigravity" de las tablas de dueños de carpetas** (AGENTS.md,
   PROYECTO.md): son nombres de zona, no el modelo que ejecuta. Una tarea de backend NO va a Claude por ser de "Orca".
 - Si `PROYECTO.md` dice algo distinto sobre el ejecutor, vale `.squad/ruteo.md`; si hay duda, pregunta a Lionel.
-- En el spec y en la tabla de tareas escribe el modelo concreto (ej. `agy · gemini-4-hydrogen-medium`), no "Orca".
-- Planificador S/M: Sonnet. Opus solo en tickets L.
-Si alguna bolsa está en CRITICO y el rol no tiene alternativa → escala antes de continuar.
+- En el spec y en la tabla de tareas escribe el modelo concreto (ej. `agy · gpt-oss-120b-medium` o `agy · gemini-4-hydrogen-medium`), no "Orca".
+- Planificador S/M: Sonnet o Neon según `cuota.py`. Opus o Carbon solo en tickets L.
+Si todas las opciones de un rol quedan en `ESCALATION` (todas las bolsas bajo 15 %) → escala antes de continuar.
 
 ---
 
@@ -185,9 +186,12 @@ solo slugs que aparezcan en esa lista. Para Claude Code usa los nombres que acep
 Si el slug de `.squad/ruteo.md` no existe, usa la alternativa del ruteo y anótalo como aprendizaje.
 
 **Slugs de modelo validados** (de `agy models` + Claude Code):
+- `gpt-oss-120b-medium`
 - `gemini-4-hydrogen-low`, `gemini-4-hydrogen-medium`, `gemini-4-hydrogen-high`
 - `gemini-4-neon-low`, `gemini-4-neon-medium`, `gemini-4-neon-high`
 - `gemini-4-carbon-low`, `gemini-4-carbon-medium`, `gemini-4-carbon-high`
+- `claude-sonnet-5-5-low`, `claude-sonnet-5-5-medium`, `claude-sonnet-5-5-high`
+- `claude-opus-5-5-low`, `claude-opus-5-5-medium`, `claude-opus-5-5-high`
 - Para Claude Code: pasar sin `--model` y Claude Code usa el modelo del perfil activo,
   o bien `--model claude-sonnet-5-5-medium` etc.
 

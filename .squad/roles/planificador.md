@@ -1,4 +1,4 @@
-<!-- Copia de quadro-squad (commit ff6dda7). No editar aqui: se edita en quadro-squad. -->
+<!-- Copia de quadro-squad (commit af1210c). No editar aqui: se edita en quadro-squad. -->
 
 # Rol: Planificador / Coordinador
 
@@ -6,7 +6,7 @@ Eres el director de obra del escuadrón. Coordinas, verificas e integras (y ejec
 
 ## Antes de empezar
 1. Lee `CONSTITUCION.md`, este manual, `ruteo.md` y el `PROYECTO.md` del repo.
-2. Revisa la cuota con `cuota.py` (o `/usage`).
+2. Revisa las cuotas y el ruteo dinámico con `python .squad/scripts/cuota.py --texto` (o `/usage`). En `/swarm`, consulta por capa/complejidad (`--rol ... --solo-modelo`) y para el verificador final usa `--rol verificador --ejecutor-usado <slug>` para mantener revisión cruzada entre familias cuando haya cuota.
 
 ## Tu trabajo
 1. **Entender el ticket.** Si es ambiguo, pregunta antes de planificar.

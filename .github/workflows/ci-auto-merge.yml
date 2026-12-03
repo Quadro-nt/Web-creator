@@ -1,0 +1,132 @@
+name: CI & Auto-Merge
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+    types: [opened, synchronize, reopened, ready_for_review]
+
+concurrency:
+  group: ci-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  risk-gate:
+    name: Risk Gate & Secret Scan
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: write
+    outputs:
+      eligible: ${{ steps.gate.outputs.eligible }}
+      summary: ${{ steps.gate.outputs.summary }}
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Secret scan (PR commits)
+        run: |
+          git fetch --no-tags --depth=0 origin "${{ github.event.pull_request.base.sha }}" || true
+          python3 .squad/scripts/escanear-fugas.py --range "${{ github.event.pull_request.base.sha }}..${{ github.event.pull_request.head.sha }}"
+
+      - name: Risk-gate self-test
+        run: node --test .github/scripts/risk-gate.test.mjs
+
+      - name: Evaluate risk-gate
+        id: gate
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: node .github/scripts/risk-gate.mjs evaluate
+
+  test:
+    name: Quality Checks & Tests
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Unit tests (Jest)
+        run: npm test -- --passWithNoTests
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Typecheck
+        run: npx tsc --noEmit
+
+      - name: Next.js build
+        run: npm run build
+
+      - name: Risk-gate unit tests
+        run: node --test .github/scripts/risk-gate.test.mjs
+
+  auto-merge:
+    name: Auto-merge PR
+    needs: [risk-gate, test]
+    if: >-
+      github.event_name == 'pull_request' &&
+      needs.risk-gate.outputs.eligible == 'true' &&
+      needs.test.result == 'success'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: merge-to-main
+      cancel-in-progress: false
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+    outputs:
+      merged: ${{ steps.merge.outputs.merged }}
+      merge_sha: ${{ steps.merge.outputs.merge_sha }}
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Squash-merge PR into main
+        id: merge
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          EXPECTED_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: node .github/scripts/risk-gate.mjs merge
+
+      - name: Trigger Vercel Deploy Hook (if configured)
+        if: steps.merge.outputs.merged == 'true'
+        env:
+          VERCEL_DEPLOY_HOOK: ${{ secrets.VERCEL_DEPLOY_HOOK }}
+        run: |
+          if [ -n "$VERCEL_DEPLOY_HOOK" ]; then
+            curl -fsSL -X POST "$VERCEL_DEPLOY_HOOK" > /dev/null
+            echo "Vercel Deploy Hook triggered."
+          else
+            echo "VERCEL_DEPLOY_HOOK not set; relying on Vercel Git integration."
+          fi
