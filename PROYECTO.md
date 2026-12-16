@@ -67,6 +67,11 @@ AI_PROVIDER              # 'anthropic' | 'openai'
 AI_API_KEY               # clave de API del proveedor
 AI_DAILY_LIMIT_PER_ARTIST  # tope diario por artista (default: 20)
 NEXT_PUBLIC_BASE_URL     # URL base (ej: https://quadro-nt.com)
+QUADRO_SSO_ALLOWED_ORIGINS  # orígenes permitidos para handoff SSO
+QUADRO_HUB_URL           # URL del Hub comercial (default: https://quadro-nt.com)
+QUADRO_QATALOG_URL       # URL de retorno a Qatalog (default: https://quadro-nt.com/qatalog)
+ALLOW_LEGACY_EDITOR_TOKEN_URL  # 'true' para habilitar /editor/[token] en prod (deprecado por defecto)
+NEXT_OUTPUT_STANDALONE   # 'true' para compilar standalone en Docker/Elástika
 ```
 
 ## Artistas de prueba (dev)
@@ -101,6 +106,7 @@ NEXT_PUBLIC_BASE_URL     # URL base (ej: https://quadro-nt.com)
 - Suite automática WCAG 2.2 AA (`e2e/a11y-wcag.spec.ts`) y estabilidad de snapshots visuales (Fase 4): audita en Chromium real (`/`, `/login`, `/signup`, `/sites/*`, `/sites/luna-vega/obras/formas-01` con Lightbox y `"Ver en sala"`, `/editor/token-luna-vega-dev` con `PageModal`) sin dependencias externas: cero controles visibles sin nombre accesible, presencia de `.qs-skip-link` y `<main>`, y contraste efectivo sobre cadena de ancestros (`>= 4.5:1` normal, `>= 3.0:1` grande `>= 24px` o `>= 18.66px` bold). En `tests/e2e/visual/museum-dialects.spec.ts`, `waitForImages` fuerza `img.loading = 'eager'` antes de esperar `decode()`, evitando que imágenes `loading="lazy"` fuera del viewport disparen descargas durante `toHaveScreenshot({ fullPage: true })`.
 - Assets demo locales y `seed-demo.ts` (T-A): `public/demo/<slug>/*.jpg` (44 imágenes originales listadas en `data/attributions.json`) reemplazan a `picsum.photos` en los 3 sitios publicados y `data/demo-seed/*`; `isAllowedMediaUrl` y `sanitizeExternalUrl` permiten `/demo/<slug>/<file>` con la misma protección contra path traversal que `/uploads/`. `VideoSection` soporta `posterUrl` mediante `VideoPlayerClient` (carga diferida del iframe al hacer clic) para mantener determinismo en Playwright. `scripts/seed-demo.ts` requiere `--compiler-options '{"module":"commonjs"}'` al invocarse con `npx ts-node`.
 - Multi-sitio (1 usuario → N sitios): `supabase/migrations/2026-11-26-multi-sitio.sql` elimina `artists_owner_user_id_key` y agrega `artists_owner_user_id_idx` (en dev local, los seeds se editan vía `/editor/<token>` y `/studio` gestiona los sitios creados desde `/signup` + `/onboarding`). `/studio` sirve `StudioDashboard` (más reciente destacado, otros sitios, `DeleteSiteModal` conectado a `DELETE /api/artists/[slug]`) y `/studio/[slug]` monta `StudioTopBar` con switcher + `EditorClient`, validando siempre propiedad en `getArtistBySlugAndUserId` y `verifyEditorRequest`. Correr `npm test` aislado del build/tsc en servidores con poca holgura de CPU evita falsos timeouts de 5s en `EditorClient.test.tsx`.
+- Handoff SSO desde Qatalog y deprecación de tokens en URL (`commercial-sso-f5`): `/sso` (`app/sso/page.tsx` + `SsoHandoffClient.tsx`) consume tokens de Supabase vía `POST /api/auth/sso-exchange` (rate-limited, email verificado en cloud, helper separado en `lib/auth/sso.ts` para respetar la regla de exports en `route.ts` de Next.js 14), `middleware.ts` excluye `sites` en `APP_SUBDOMAINS` y `sso` en `matcher`, `/editor/[token]` redirige en producción cuando `ALLOW_LEGACY_EDITOR_TOKEN_URL` no es `'true'`, y `NEXT_OUTPUT_STANDALONE=true` habilita builds standalone para Elástika.
 
 ## Historial de tiempos
 
@@ -117,3 +123,4 @@ NEXT_PUBLIC_BASE_URL     # URL base (ej: https://quadro-nt.com)
 | 2026-11-30 | env-lenovo-green | S | 1 | 12:53 | 12:56 | Directo (60 suites / 422 tests + lint + tsc + build verdes en Node 20) |
 | 2026-11-30 | t-a-demo-content | M | 1 | 12:57 | 13:33 | Directo + verificador pro (44 JPEGs locales en `public/demo/`, `seed-demo.ts`, `VideoPlayerClient`, 61 suites / 425 tests + 3/3 visual snapshots verdes) |
 | 2026-11-30 | multi-sitio | L | 2 | 13:34 | 13:49 | Directo + verificador pro (67 suites / 437 tests + lint + tsc + build verdes; 1 paso SQL manual en prod) |
+| 2026-12-16 | commercial-sso-f5 | M | 2 | 17:20 | 17:13 | -7 min (Swarm F5: `/sso`, `/api/auth/sso-exchange`, `?next=`, deprecación `/editor/[token]` en prod, `sites` subdomain) |
