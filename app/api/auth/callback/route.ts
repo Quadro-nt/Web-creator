@@ -8,6 +8,7 @@ import {
   parseCookieHeader,
 } from '@/lib/auth/session'
 import { getArtistsByUserId } from '@/lib/onboarding/artist-onboarding'
+import { sanitizeSsoNextPath } from '@/lib/auth/sso'
 
 const VALID_TEMPLATES = new Set(['minimal-gallery', 'editorial', 'immersive'])
 const ACCESS_MAX_AGE_SECONDS = 60 * 60 * 24 * 7
@@ -42,10 +43,11 @@ export async function GET(request: Request) {
     return errorResponse
   }
 
+  const rawNext = url.searchParams.get('next')
   const artists = await getArtistsByUserId(result.user.id)
   const dest =
     artists.length > 0
-      ? '/studio'
+      ? sanitizeSsoNextPath(rawNext, '/studio')
       : template
         ? `/onboarding?template=${encodeURIComponent(template)}`
         : '/onboarding'
