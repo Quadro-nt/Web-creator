@@ -1,3 +1,4 @@
+import { redirect } from 'next/navigation'
 import { validateEditorToken } from '@/lib/auth/token-validator'
 import { getStorageAdapter } from '@/lib/storage'
 import { getWorksRepository } from '@/lib/works/repository'
@@ -9,6 +10,14 @@ type Props = {
 }
 
 export default async function EditorPage({ params }: Props) {
+  if (
+    process.env.ALLOW_LEGACY_EDITOR_TOKEN_URL === 'false' ||
+    (process.env.NODE_ENV === 'production' &&
+      process.env.ALLOW_LEGACY_EDITOR_TOKEN_URL !== 'true')
+  ) {
+    redirect('/login?error=legacy_token_deprecated')
+  }
+
   const slug = await validateEditorToken(params.token)
 
   if (!slug) {

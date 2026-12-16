@@ -4,6 +4,7 @@ import {
   buildSessionCookieOptions,
   createGoogleOAuthRedirect,
 } from '@/lib/auth/session'
+import { sanitizeSsoNextPath } from '@/lib/auth/sso'
 
 const VALID_TEMPLATES = new Set(['minimal-gallery', 'editorial', 'immersive'])
 const PKCE_MAX_AGE_SECONDS = 600
@@ -12,7 +13,17 @@ export async function GET(request: Request) {
   const url = new URL(request.url)
   const rawTemplate = url.searchParams.get('template')
   const template = rawTemplate && VALID_TEMPLATES.has(rawTemplate) ? rawTemplate : undefined
-  const redirectTo = `${url.origin}/api/auth/callback${template ? `?template=${encodeURIComponent(template)}` : ''}`
+  const safeNext = sanitizeSsoNextPath(url.searchParams.get('next'), '')
+
+  const callbackParams = new URLSearchParams()
+  if (template) {
+    callbackParams.set('template', template)
+  }
+  if (safeNext) {
+    callbackParams.set('next', safeNext)
+  }
+  const query = callbackParams.toString()
+  const redirectTo = `${url.origin}/api/auth/callback${query ? `?${query}` : ''}`
 
   const result = await createGoogleOAuthRedirect({ redirectTo })
   if (!result.ok) {

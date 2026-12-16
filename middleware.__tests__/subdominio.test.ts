@@ -77,12 +77,14 @@ describe('middleware — subdomain resolution', () => {
     expect(devRes.headers.get('x-middleware-rewrite')).toBeNull()
   })
 
-  it('www.quadro-nt.com and app.quadro-nt.com (and .localhost equivalents) do not rewrite to /sites/...', () => {
+  it('www.quadro-nt.com, app.quadro-nt.com, and sites.quadro-nt.com (and .localhost equivalents) do not rewrite to /sites/...', () => {
     for (const host of [
       'www.quadro-nt.com',
       'app.quadro-nt.com',
+      'sites.quadro-nt.com',
       'www.localhost:3000',
       'app.localhost:3000',
+      'sites.localhost:3000',
     ]) {
       const res = middleware(makeReq(`http://${host}/`, host))
       expect(res.headers.get('x-middleware-rewrite')).toBeNull()
@@ -99,6 +101,7 @@ describe('config.matcher — _next path exclusion', () => {
     expect(regex.test('login')).toBe(false)
     expect(regex.test('signup')).toBe(false)
     expect(regex.test('onboarding')).toBe(false)
+    expect(regex.test('sso')).toBe(false)
   })
 
   it('regular artist paths are included by the matcher pattern', () => {

@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
 
-const APP_SUBDOMAINS = new Set(['www', 'app'])
+const APP_SUBDOMAINS = new Set(['www', 'app', 'sites'])
 
 function rewriteSubdomain(request: NextRequest, subdomain: string): NextResponse {
   if (APP_SUBDOMAINS.has(subdomain.toLowerCase())) {
@@ -53,6 +53,6 @@ export function middleware(request: NextRequest) {
 
 export const config = {
   matcher: [
-    '/((?!_next|api|editor|studio|login|signup|onboarding|.*\\.ico|.*\\.png|.*\\.jpg|.*\\.jpeg|.*\\.svg|.*\\.gif|.*\\.webp|.*\\.css|.*\\.js).*)',
+    '/((?!_next|api|editor|studio|login|signup|onboarding|sso|.*\\.ico|.*\\.png|.*\\.jpg|.*\\.jpeg|.*\\.svg|.*\\.gif|.*\\.webp|.*\\.css|.*\\.js).*)',
   ],
 }
