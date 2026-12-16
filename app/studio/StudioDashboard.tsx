@@ -74,6 +74,20 @@ export default function StudioDashboard({ artists, userEmail }: StudioDashboardP
         </Link>
 
         <div className="flex items-center gap-3">
+          <a
+            href="https://quadro-nt.com/qatalog"
+            rel="noopener noreferrer"
+            className="rounded-md border border-[#3A3530] px-2.5 py-1 text-xs font-medium text-[#FAF8F5] transition hover:border-[#6B645A] hover:bg-[#24211E]"
+          >
+            Qatalog
+          </a>
+          <a
+            href="https://quadro-nt.com/entrar-como"
+            rel="noopener noreferrer"
+            className="rounded-md border border-[#3A3530] px-2.5 py-1 text-xs font-medium text-[#D8D1C7] transition hover:border-[#6B645A] hover:bg-[#24211E]"
+          >
+            Cambiar espacio
+          </a>
           <span className="hidden text-xs text-[#C2B9AD] md:inline">{userEmail}</span>
           <button
             type="button"

@@ -6,9 +6,26 @@ import { getArtistsByUserId } from '@/lib/onboarding/artist-onboarding'
 
 export const dynamic = 'force-dynamic'
 
+const SLUG_PATTERN = /^[a-z0-9-]+$/
+
 function pickQueryParam(value: string | string[] | undefined): string | undefined {
   if (typeof value === 'string') return value
   if (Array.isArray(value)) return value[0]
+  return undefined
+}
+
+function sanitizeLoginNextPath(rawNext: string | undefined): string | undefined {
+  const trimmed = rawNext?.trim()
+  if (!trimmed) return undefined
+  if (trimmed === '/studio' || trimmed === '/onboarding') {
+    return trimmed
+  }
+  if (trimmed.startsWith('/studio/')) {
+    const slug = trimmed.slice('/studio/'.length)
+    if (SLUG_PATTERN.test(slug)) {
+      return `/studio/${slug}`
+    }
+  }
   return undefined
 }
 
@@ -16,19 +33,21 @@ function pickQueryParam(value: string | string[] | undefined): string | undefine
 export default async function LoginPage({
   searchParams,
 }: {
-  searchParams?: { error?: string | string[] }
+  searchParams?: { error?: string | string[]; next?: string | string[] }
 }) {
+  const safeNext = sanitizeLoginNextPath(pickQueryParam(searchParams?.next))
+
   const user = await getSessionUserFromCookies(cookies())
   if (user) {
     const artists = await getArtistsByUserId(user.id)
-    redirect(artists.length > 0 ? '/studio' : '/onboarding')
+    redirect(artists.length > 0 ? (safeNext ?? '/studio') : '/onboarding')
   }
 
   const initialError = pickQueryParam(searchParams?.error)
 
   return (
     <main className="flex min-h-screen items-center justify-center bg-[#FAF8F5] px-4 py-12 text-[#161616]">
-      <AuthFormCard mode="login" initialError={initialError} />
+      <AuthFormCard mode="login" initialError={initialError} initialNext={safeNext} />
     </main>
   )
 }
