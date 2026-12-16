@@ -8,10 +8,17 @@ export type AuthFormCardProps = {
   mode: 'login' | 'signup'
   initialTemplate?: string
   initialError?: string
+  initialNext?: string
 }
 
 function translateInitialError(errorCode?: string): string | null {
   if (!errorCode) return null
+  if (errorCode === 'legacy_token_deprecated') {
+    return 'El acceso con enlace de token fue retirado por seguridad. Inicia sesión con tu cuenta Quadro (Google) para abrir tu estudio.'
+  }
+  if (errorCode === 'sso_failed') {
+    return 'No pudimos validar tu sesión de Quadro. Inicia sesión con Google para continuar.'
+  }
   if (errorCode === 'oauth_unavailable') {
     return 'El inicio con Google no está activo en este entorno. Usa tu correo y contraseña.'
   }
@@ -50,7 +57,12 @@ function GoogleIcon() {
 }
 
 /** Editorial authentication card supporting Google OAuth and email/password login or signup. */
-export function AuthFormCard({ mode, initialTemplate, initialError }: AuthFormCardProps) {
+export function AuthFormCard({
+  mode,
+  initialTemplate,
+  initialError,
+  initialNext,
+}: AuthFormCardProps) {
   const router = useRouter()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -62,9 +74,11 @@ export function AuthFormCard({ mode, initialTemplate, initialError }: AuthFormCa
   const [isSubmitting, setIsSubmitting] = useState(false)
 
   const isSignup = mode === 'signup'
-  const googleHref = `/api/auth/oauth/google${
-    initialTemplate ? `?template=${encodeURIComponent(initialTemplate)}` : ''
-  }`
+  const googleParams = new URLSearchParams()
+  if (initialTemplate) googleParams.set('template', initialTemplate)
+  if (initialNext) googleParams.set('next', initialNext)
+  const googleQuery = googleParams.toString()
+  const googleHref = `/api/auth/oauth/google${googleQuery ? `?${googleQuery}` : ''}`
 
   const emailInvalid = Boolean(error && (errorField === 'email' || errorField === 'both'))
   const passwordInvalid = Boolean(error && (errorField === 'password' || errorField === 'both'))
@@ -181,7 +195,7 @@ export function AuthFormCard({ mode, initialTemplate, initialError }: AuthFormCa
         className="flex w-full items-center justify-center gap-2.5 rounded-xl border border-[#161616]/20 bg-[#FAF8F5] px-4 py-2.5 text-sm font-medium text-[#161616] transition hover:border-[#161616]/40 hover:bg-[#161616]/[0.03]"
       >
         <GoogleIcon />
-        <span>Continuar con Google</span>
+        <span>Continuar con Google (cuenta Quadro)</span>
       </a>
 
       <div className="my-6 flex items-center gap-3">
@@ -287,13 +301,20 @@ export function AuthFormCard({ mode, initialTemplate, initialError }: AuthFormCa
           )}
         </p>
 
-        <div>
+        <div className="flex items-center justify-center gap-4">
           <Link
             href="/"
             className="inline-block text-xs font-medium text-[#161616]/60 transition hover:text-[#161616]"
           >
             ← Volver al inicio
           </Link>
+          <a
+            href="https://quadro-nt.com/entrar-como"
+            rel="noopener noreferrer"
+            className="inline-block text-xs font-medium text-[#161616]/60 transition hover:text-[#161616]"
+          >
+            Cambiar espacio
+          </a>
         </div>
       </div>
     </div>

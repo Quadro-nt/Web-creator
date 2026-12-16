@@ -308,6 +308,44 @@ export default function StudioTopBar({
 
       <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
         <a
+          href="https://quadro-nt.com/qatalog"
+          rel="noopener noreferrer"
+          className="studio-topbar-action"
+          style={{
+            color: '#FAF8F5',
+            textDecoration: 'none',
+            fontSize: '0.76rem',
+            fontWeight: 500,
+            padding: '0.28rem 0.68rem',
+            borderRadius: '6px',
+            border: '1px solid #3A3530',
+            backgroundColor: 'transparent',
+            whiteSpace: 'nowrap',
+          }}
+        >
+          Qatalog
+        </a>
+
+        <a
+          href="https://quadro-nt.com/entrar-como"
+          rel="noopener noreferrer"
+          className="studio-topbar-action"
+          style={{
+            color: '#D8D1C7',
+            textDecoration: 'none',
+            fontSize: '0.76rem',
+            fontWeight: 500,
+            padding: '0.28rem 0.68rem',
+            borderRadius: '6px',
+            border: '1px solid #3A3530',
+            backgroundColor: 'transparent',
+            whiteSpace: 'nowrap',
+          }}
+        >
+          Cambiar espacio
+        </a>
+
+        <a
           href={`/sites/${currentArtist.slug}`}
           target="_blank"
           rel="noopener noreferrer"

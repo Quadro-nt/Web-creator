@@ -17,6 +17,7 @@ if (mediaHost) {
 }
 
 const nextConfig = {
+  ...(process.env.NEXT_OUTPUT_STANDALONE === 'true' ? { output: 'standalone' } : {}),
   images: {
     remotePatterns,
   },
