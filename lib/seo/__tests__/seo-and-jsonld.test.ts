@@ -22,7 +22,7 @@ describe('safeJsonLd', () => {
 
 describe('SEO generateMetadata for artist sites and artworks', () => {
   it('returns openGraph title, description, and image for published artist site', async () => {
-    const meta = await generateSiteMetadata({ params: { artist: 'luna-vega' } })
+    const meta = await generateSiteMetadata({ params: Promise.resolve({ artist: 'luna-vega' }) })
     expect(meta.title).toBe('Luna Vega — Arte')
     expect(meta.description).toContain('Luna Vega')
     expect(meta.openGraph).toMatchObject({
@@ -34,7 +34,7 @@ describe('SEO generateMetadata for artist sites and artworks', () => {
 
   it('returns openGraph title, description, and artwork image for artwork detail page', async () => {
     const meta = await generateArtworkMetadata({
-      params: { artist: 'luna-vega', slug: 'formas-01' },
+      params: Promise.resolve({ artist: 'luna-vega', slug: 'formas-01' }),
     })
     expect(meta.title).toBe('Luna Vega — Arte — Amanecer en el patio')
     expect(meta.description).toContain('Estudio en tonos cálidos')

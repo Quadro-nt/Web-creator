@@ -20,12 +20,13 @@ export const fetchCache = 'force-no-store'
 export const revalidate = 0
 
 type Props = {
-  params: { slug: string }
+  params: Promise<{ slug: string }>
 }
 
 /** Authenticated studio editor page for a specific site owned by the user. */
-export default async function StudioEditorPage({ params }: Props) {
-  const cookieStore = cookies()
+export default async function StudioEditorPage(props: Props) {
+  const params = await props.params;
+  const cookieStore = await cookies()
   const user = await getSessionUserFromCookies(cookieStore)
 
   if (!user) {

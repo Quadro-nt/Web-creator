@@ -446,7 +446,7 @@ export async function getSessionUserFromRequest(
   if (result?.refreshedTokens) {
     try {
       const { cookies } = await import('next/headers')
-      const store = cookies()
+      const store = await cookies()
       store.set(
         ACCESS_COOKIE,
         result.refreshedTokens.accessToken,

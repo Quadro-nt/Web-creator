@@ -36,7 +36,7 @@ jest.mock('@/lib/onboarding/artist-onboarding', () => {
   }
 })
 
-let StudioDashboardPage: () => Promise<JSX.Element>
+let StudioDashboardPage: () => Promise<React.JSX.Element>
 
 beforeAll(async () => {
   StudioDashboardPage = (await import('@/app/studio/page')).default

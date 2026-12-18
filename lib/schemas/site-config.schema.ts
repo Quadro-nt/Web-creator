@@ -155,7 +155,7 @@ const SectionConfigSchema = z.object({
   type: z.enum(SECTION_TYPES),
   variant: z.string(),
   visible: z.boolean(),
-  content: z.record(z.unknown()),
+  content: z.record(z.string(), z.unknown()),
   style: SectionStyleSchema.optional(),
 })
 

@@ -15,12 +15,13 @@ function pickQueryParam(value: string | string[] | undefined): string | undefine
 }
 
 /** Server page for artist registration, redirecting authenticated users to studio or onboarding. */
-export default async function SignupPage({
-  searchParams,
-}: {
-  searchParams?: { template?: string | string[]; error?: string | string[] }
-}) {
-  const user = await getSessionUserFromCookies(cookies())
+export default async function SignupPage(
+  props: {
+    searchParams?: Promise<{ template?: string | string[]; error?: string | string[] }>
+  }
+) {
+  const searchParams = await props.searchParams;
+  const user = await getSessionUserFromCookies(await cookies())
   if (user) {
     const artists = await getArtistsByUserId(user.id)
     redirect(artists.length > 0 ? '/studio' : '/onboarding')

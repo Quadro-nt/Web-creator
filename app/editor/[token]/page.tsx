@@ -6,10 +6,11 @@ import { defaultSiteConfig } from '@/lib/schemas/site-config.schema'
 import EditorClient from './EditorClient'
 
 type Props = {
-  params: { token: string }
+  params: Promise<{ token: string }>
 }
 
-export default async function EditorPage({ params }: Props) {
+export default async function EditorPage(props: Props) {
+  const params = await props.params;
   if (
     process.env.ALLOW_LEGACY_EDITOR_TOKEN_URL === 'false' ||
     (process.env.NODE_ENV === 'production' &&

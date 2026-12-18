@@ -32,7 +32,7 @@ jest.mock('@/lib/onboarding/artist-onboarding', () => {
   }
 })
 
-let DELETE: (req: Request, context: { params: { slug: string } }) => Promise<Response>
+let DELETE: (req: Request, context: { params: Promise<{ slug: string }> }) => Promise<Response>
 
 beforeAll(async () => {
   ;({ DELETE } = await import('@/app/api/artists/[slug]/route'))
@@ -54,7 +54,7 @@ describe('DELETE /api/artists/[slug]', () => {
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ confirmSlug: 'lionel-arts' }),
       }),
-      { params: { slug: 'lionel-arts' } }
+      { params: Promise.resolve({ slug: 'lionel-arts' }) }
     )
 
     expect(res.status).toBe(401)
@@ -70,7 +70,7 @@ describe('DELETE /api/artists/[slug]', () => {
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ confirmSlug: 'otro-slug' }),
       }),
-      { params: { slug: 'lionel-arts' } }
+      { params: Promise.resolve({ slug: 'lionel-arts' }) }
     )
 
     expect(res.status).toBe(400)
@@ -91,7 +91,7 @@ describe('DELETE /api/artists/[slug]', () => {
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ confirmSlug: 'ajeno' }),
       }),
-      { params: { slug: 'ajeno' } }
+      { params: Promise.resolve({ slug: 'ajeno' }) }
     )
 
     expect(res.status).toBe(404)
@@ -108,7 +108,7 @@ describe('DELETE /api/artists/[slug]', () => {
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ confirmSlug: ' lionel-arts ' }),
       }),
-      { params: { slug: 'lionel-arts' } }
+      { params: Promise.resolve({ slug: 'lionel-arts' }) }
     )
 
     expect(res.status).toBe(200)
