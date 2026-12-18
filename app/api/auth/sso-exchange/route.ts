@@ -2,13 +2,11 @@ import { NextResponse } from 'next/server'
 import {
   ACCESS_COOKIE,
   ACCESS_COOKIE_MAX_AGE_SECONDS,
-  REFRESH_COOKIE,
-  REFRESH_COOKIE_MAX_AGE_SECONDS,
   buildSessionCookieOptions,
 } from '@/lib/auth/session'
 import {
   checkSsoExchangeRateLimit,
-  exchangeSupabaseAccessToken,
+  exchangeQuadroSsoToken,
   sanitizeSsoNextPath,
 } from '@/lib/auth/sso'
 import { getArtistsByUserId } from '@/lib/onboarding/artist-onboarding'
@@ -53,7 +51,6 @@ export async function POST(request: Request) {
 
   const body = rawBody as {
     access_token?: unknown
-    refresh_token?: unknown
     next?: unknown
   }
 
@@ -65,13 +62,9 @@ export async function POST(request: Request) {
   }
 
   const accessToken = body.access_token.trim()
-  const refreshToken =
-    typeof body.refresh_token === 'string' && body.refresh_token.trim()
-      ? body.refresh_token.trim()
-      : undefined
   const rawNext = typeof body.next === 'string' ? body.next : undefined
 
-  const result = await exchangeSupabaseAccessToken({ accessToken, refreshToken })
+  const result = await exchangeQuadroSsoToken({ accessToken })
   if (!result.ok) {
     return NextResponse.json(
       { ok: false, code: result.code, error: result.error },
@@ -94,13 +87,6 @@ export async function POST(request: Request) {
     result.tokens.accessToken,
     buildSessionCookieOptions(ACCESS_COOKIE_MAX_AGE_SECONDS)
   )
-  if (result.tokens.refreshToken) {
-    response.cookies.set(
-      REFRESH_COOKIE,
-      result.tokens.refreshToken,
-      buildSessionCookieOptions(REFRESH_COOKIE_MAX_AGE_SECONDS)
-    )
-  }
 
   return response
 }

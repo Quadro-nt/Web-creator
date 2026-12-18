@@ -30,13 +30,14 @@ function sanitizeSsoNextPath(rawNext: string | undefined): string {
 }
 
 /** Server page for Quadro SSO handoff, redirecting already-authenticated users. */
-export default async function SsoPage({
-  searchParams,
-}: {
-  searchParams?: { next?: string | string[] }
-}) {
+export default async function SsoPage(
+  props: {
+    searchParams?: Promise<{ next?: string | string[] }>
+  }
+) {
+  const searchParams = await props.searchParams;
   const safeNext = sanitizeSsoNextPath(pickQueryParam(searchParams?.next))
-  const user = await getSessionUserFromCookies(cookies())
+  const user = await getSessionUserFromCookies(await cookies())
 
   if (user) {
     const artists = await getArtistsByUserId(user.id)

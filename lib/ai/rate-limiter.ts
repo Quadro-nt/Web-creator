@@ -1,6 +1,7 @@
 import { promises as fs } from 'node:fs'
 import path from 'node:path'
-import { getStorageBackend, getSupabaseAdminClient } from '@/lib/cloud/supabase-client'
+import { getStorageBackend } from '@/lib/db/backend'
+import { getDb } from '@/lib/db/postgres'
 
 const DEFAULT_LIMIT = 20
 
@@ -63,20 +64,12 @@ export async function checkLimit(
   const limit = getLimit()
   const today = todayUTC()
 
-  if (!baseDir && getStorageBackend() === 'cloud') {
-    const supabase = getSupabaseAdminClient()
-    const { data, error } = await supabase
-      .from('ai_daily_usage')
-      .select('count')
-      .eq('artist_slug', artistSlug)
-      .eq('usage_date', today)
-      .maybeSingle()
-
-    if (error) {
-      throw new Error(error.message)
-    }
-
-    const current = data && typeof data.count === 'number' ? data.count : 0
+  if (!baseDir && getStorageBackend() === 'postgres') {
+    const { rows } = await getDb().query<{ count: number }>(
+      'SELECT count FROM ai_daily_usage WHERE artist_slug = $1 AND usage_date = $2',
+      [artistSlug, today]
+    )
+    const current = rows[0] ? Number(rows[0].count) : 0
     const remaining = Math.max(0, limit - current)
     return {
       allowed: current < limit,
@@ -102,30 +95,12 @@ export async function incrementCount(
 ): Promise<void> {
   const today = todayUTC()
 
-  if (!baseDir && getStorageBackend() === 'cloud') {
-    const supabase = getSupabaseAdminClient()
-    const { data, error: selectError } = await supabase
-      .from('ai_daily_usage')
-      .select('count')
-      .eq('artist_slug', artistSlug)
-      .eq('usage_date', today)
-      .maybeSingle()
-
-    if (selectError) {
-      throw new Error(selectError.message)
-    }
-
-    const current = data && typeof data.count === 'number' ? data.count : 0
-    const { error: upsertError } = await supabase
-      .from('ai_daily_usage')
-      .upsert(
-        { artist_slug: artistSlug, usage_date: today, count: current + 1 },
-        { onConflict: 'artist_slug,usage_date' }
-      )
-
-    if (upsertError) {
-      throw new Error(upsertError.message)
-    }
+  if (!baseDir && getStorageBackend() === 'postgres') {
+    await getDb().query(
+      `INSERT INTO ai_daily_usage (artist_slug, usage_date, count) VALUES ($1, $2, 1)
+       ON CONFLICT (artist_slug, usage_date) DO UPDATE SET count = ai_daily_usage.count + 1`,
+      [artistSlug, today]
+    )
     return
   }
 

@@ -10,7 +10,7 @@ export const revalidate = 0
 
 /** Authenticated multi-site Studio dashboard page. */
 export default async function StudioDashboardPage() {
-  const cookieStore = cookies()
+  const cookieStore = await cookies()
   const user = await getSessionUserFromCookies(cookieStore)
 
   if (!user) {

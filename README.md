@@ -76,7 +76,7 @@ Para incorporar un nuevo artista al piloto:
 
 ## Variables de entorno
 
-Se configuran en `.env.local` (dev) o en el dashboard de Vercel (prod). **Nunca se commitean valores a git.**
+Se configuran en `.env.local` (dev) o en el `.env` del despliegue en la VPS (prod; la lista completa está en `.env.example` y `DEPLOY_VPS.md`). **Nunca se commitean valores a git.**
 
 | Variable                      | Descripción                                                                 | Ejemplo                       |
 |-------------------------------|-----------------------------------------------------------------------------|-------------------------------|
@@ -101,14 +101,9 @@ npx tsc --noEmit           # chequeo de tipos
 npm run build              # build de producción
 ```
 
-## Despliegue en Vercel
+## Despliegue
 
-Pasos generales. El detalle completo (adaptador de almacenamiento en producción, backups, CDN de imágenes) estará en `README-prod.md` cuando se defina el adaptador de producción.
-
-1. **Conectar el repo a Vercel** desde el dashboard: importar el proyecto desde GitHub y dejar la configuración por defecto de Next.js.
-2. **Configurar variables de entorno** en el dashboard de Vercel (ver [Variables de entorno](#variables-de-entorno)). Asignar cada variable al entorno correspondiente (Production, Preview, Development).
-3. **Resolución de subdominios**: configurar un wildcard DNS `*.quadro-nt.com` apuntando a Vercel (CNAME a `cname.vercel-dns.com`) y agregar el dominio wildcard `*.quadro-nt.com` en la sección Domains del proyecto de Vercel.
-4. **Middleware**: `middleware.ts` ya está preparado para detectar el subdominio en producción y reescribir la petición a `/sites/<slug>`. No requiere configuración adicional.
+Quadro Sites corre en contenedores en la VPS de Elástika (app Next.js + Postgres, imágenes en un volumen). Arquitectura, variables, despliegue, rollback y backups: [`DEPLOY_VPS.md`](DEPLOY_VPS.md).
 
 ## Estructura del proyecto (breve)
 

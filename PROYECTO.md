@@ -6,14 +6,15 @@ App Next.js multi-sitio donde cada artista de Quadro diseña su web con un edito
 
 ## Stack
 
-- **Framework**: Next.js 14 App Router + TypeScript
+- **Framework**: Next.js 16 App Router + React 19 + TypeScript
 - **Estilos**: Tailwind CSS + CSS custom properties (tokens de diseño generados desde config)
 - **Validación**: Zod (schema de configuración de sitio y de obras)
 - **Tests unitarios**: Jest + React Testing Library
 - **Tests E2E**: Playwright
-- **Almacenamiento (dev)**: archivos JSON locales en `data/artists/<slug>/`
+- **Almacenamiento**: dev/tests con archivos JSON locales en `data/artists/<slug>/`; producción con PostgreSQL (`STORAGE_BACKEND=postgres`) e imágenes en disco (`UPLOADS_DIR`)
+- **Cuentas**: tabla `users` en Postgres (scrypt + cookie de sesión HMAC), confirmación de correo y recuperación de contraseña por SMTP (nodemailer), SSO con el Hub de Quadro (JWT HS256)
 - **IA**: interfaz `AIProvider` con MockProvider para tests y ClientProvider (Anthropic) para prod
-- **Servicios externos**: WhatsApp deeplink (solo URL construida, sin SDK); Vercel para despliegue
+- **Servicios externos**: WhatsApp deeplink (solo URL construida, sin SDK); relay SMTP de Google Workspace; despliegue en contenedores en la VPS de Elástika (ver `DEPLOY_VPS.md`)
 
 ## Cómo correr localmente
 
@@ -67,6 +68,15 @@ AI_PROVIDER              # 'anthropic' | 'openai'
 AI_API_KEY               # clave de API del proveedor
 AI_DAILY_LIMIT_PER_ARTIST  # tope diario por artista (default: 20)
 NEXT_PUBLIC_BASE_URL     # URL base (ej: https://quadro-nt.com)
+STORAGE_BACKEND          # 'file' (default, dev/tests) | 'postgres' (producción)
+DATABASE_URL             # conexión a Postgres (con STORAGE_BACKEND=postgres)
+UPLOADS_DIR              # carpeta de imágenes subidas (volumen en producción)
+SESSION_SECRET           # secreto de las cookies de sesión (obligatorio con postgres)
+APP_BASE_URL             # URL pública para los enlaces de los correos (ej: https://sites.quadro-nt.com)
+SMTP_HOST / SMTP_PORT / SMTP_EHLO_NAME / MAIL_FROM  # correo saliente
+QUADRO_COMMERCIAL_SSO_SECRET  # secreto HS256 compartido con la tienda para el pase SSO
+QUADRO_SSO_AUDIENCE      # audiencia esperada del pase SSO (default: sites)
+NEXT_PUBLIC_AI_ENABLED   # 'true' para mostrar la IA (se fija al construir)
 QUADRO_SSO_ALLOWED_ORIGINS  # orígenes permitidos para handoff SSO
 QUADRO_HUB_URL           # URL del Hub comercial (default: https://quadro-nt.com)
 QUADRO_QATALOG_URL       # URL de retorno a Qatalog (default: https://quadro-nt.com/qatalog)
@@ -91,13 +101,10 @@ NEXT_OUTPUT_STANDALONE   # 'true' para compilar standalone en Docker/Elástika
 - Con `@jest/globals` y `next/jest`, los `import` estáticos se evalúan antes de mocks dinámicos; usar `await import(...)` tras `jest.mock(...)` cuando se mockeen módulos en tests de rutas API.
 - `jsdom` imprime `Error: Could not parse CSS stylesheet` al encontrar `@container qs-canvas` en `<style>` inyectados, pero las 24 suites pasan sin fallo.
 - En Windows con sandbox de Antigravity: `.git/` solo tiene permiso de lectura/ejecución en sandbox (los comandos git que escriben requieren `BypassSandbox: true`), y `run_workflow` evalúa las regex `Deny` de Terminal Commands contra el texto fuente completo de `.agents/workflows/squad_ticket.py`.
-- `STORAGE_BACKEND=cloud` activa los adaptadores Supabase (Postgres + Storage) vía factories (`getStorageAdapter`, `getWorksRepository`, `getMediaAdapter`) y validación SHA-256 en `token-validator.ts`; el default `file` mantiene intactos dev, Jest y Playwright.
-- `scripts/seed-cloud.ts` resuelve el alias `@/` en runtime para `ts-node`; en PowerShell se invoca con `--compiler-options '{\"module\":\"commonjs\"}'`.
-- Con `@jest/globals` y `next/jest` (SWC), `jest.spyOn` sobre exports nombrados falla (`Cannot redefine property`); usar `jest.mock(..., () => ({ ...jest.requireActual(...), ... }))` junto con `await import(...)`.
-- Al agregar dependencias a `package.json`, la regla de seguridad bloquea `npm install` a los agentes: Lionel debe ejecutar `npm install --package-lock-only` para mantener `package-lock.json` sincronizado para `npm ci`.
-- En `@supabase/auth-js` (`GoTrueClient`), `persistSession: false` ignora `options.storage`; para PKCE server-side con cookies usar `persistSession: Boolean(options?.storage)`.
-- Con Refresh Token Rotation de Supabase Auth, los Server Components validan sesión con `allowRefresh: false` y delegan la renovación de tokens expirados a `GET /api/auth/refresh` para poder emitir `Set-Cookie`.
-- `jest.setup.ts` incluye un stub condicional de `globalThis.WebSocket` cuando falta en runtime (Node 20), permitiendo que `lib/auth/__tests__/session-and-onboarding.test.ts` inicialice `createSupabaseAuthClient` sin exigir Node ≥ 22 en Jest.
+- `STORAGE_BACKEND=postgres` activa los adaptadores de Postgres vía factories (`getStorageAdapter`, `getWorksRepository`) y las ramas Postgres de newsletter, onboarding, IA y `token-validator.ts`; el default `file` mantiene intactos dev, Jest y Playwright. Las migraciones viven en `lib/db/migrations.ts` (versionadas, se aplican solas al arrancar); nunca editar una ya publicada, agregar otra.
+- Las pruebas de Postgres corren en pg-mem por defecto y contra un Postgres real si se define `TEST_DATABASE_URL` (se borra el schema `public` en cada prueba: usar una base desechable).
+- Next solo sirve lo que estaba en `public/` al construir: las imágenes subidas se sirven con `app/uploads/[slug]/[file]/route.ts` desde `UPLOADS_DIR`.
+- `jest.setup.ts` agrega `TextEncoder` a jsdom porque el driver `pg` lo necesita cuando una prueba de página importa un store.
 - Verificación final de `design-system-museo` en Linux (Lenovo) reveló que `__tests__/backwards-compat.test.ts` fallaba `tsc` por ausencia de tipos globales de Jest; patrón obligatorio en este repo: **todo test nuevo debe importar explícitamente `{ describe, it, expect }` de `@jest/globals`**.
 - Unificación de tokens `--color-*` / `--qs-*` + `--color-on-accent` (Fase 1): `generateTokenStyles` (`lib/tokens/token-engine.ts`) y `SectionSurface` (`QS_BRIDGE`) unifican las variables CSS de los templates (`--qs-bg`, `--qs-text`, `--qs-accent`, `--qs-on-accent`, `--qs-secondary-bg`, `--qs-font-heading`, `--qs-font-body`) y emiten `--color-on-accent` calculado con `pickReadableOnColor(adjustedAccent)` (`#ffffff` o `#111111`, `>= 4.5:1`) para botones rellenos y `.qs-scheme-accent`.
 - Contraste bidireccional y dialecto oscuro en `ImmersiveTemplate` (Fases 1 y 4): `adjustForContrast` (`lib/tokens/contrast.ts`) oscurece sobre fondos claros (`lBg >= 0.5`) y aclara sobre fondos oscuros (`lBg < 0.5`) preservando el matiz. Como `ImmersiveTemplate` (`.qs-immersive-dialect`) fuerza `--color-bg: #0a0a0a` y `--color-text: #f5f5f5`, también recalcula `--color-accent` y `--color-on-accent` contra `#0a0a0a` (evitando que un acento válido en claro como `#8b4513` en `sofia-rios` caiga a `2.79:1` sobre `#0a0a0a`).
@@ -105,8 +112,8 @@ NEXT_OUTPUT_STANDALONE   # 'true' para compilar standalone en Docker/Elástika
 - Estudio Atelier unificado y accesibilidad de UI (Fases 3 y 4): `studio-styles.ts`, `StudioTopBar`, `EditorClient`, `ThemePanel` y `WorksManager` adoptan la paleta Atelier (`#FAF8F5`, `#161616`, `#9A5220`, botones icono `32px`); `useModalAccessibility` dota a `PageModal` y `MediaPickerModal` de foco inicial, trampa circular `Tab`/`Shift+Tab`, cierre con `Escape` y restauración de foco al disparador; `CanvasSectionWrapper` soporta `Enter`/`Space` y `Alt+ArrowUp`/`Alt+ArrowDown`. Todo `<input>` en inspectores (`ImageField` en `SectionInspector` y entradas hex junto a `<input type="color">` en `ControlPanel`/`ThemePanel`) necesita `<label htmlFor>` propio o `aria-label` porque un `<label>` envolvente solo asocia al primer control.
 - Suite automática WCAG 2.2 AA (`e2e/a11y-wcag.spec.ts`) y estabilidad de snapshots visuales (Fase 4): audita en Chromium real (`/`, `/login`, `/signup`, `/sites/*`, `/sites/luna-vega/obras/formas-01` con Lightbox y `"Ver en sala"`, `/editor/token-luna-vega-dev` con `PageModal`) sin dependencias externas: cero controles visibles sin nombre accesible, presencia de `.qs-skip-link` y `<main>`, y contraste efectivo sobre cadena de ancestros (`>= 4.5:1` normal, `>= 3.0:1` grande `>= 24px` o `>= 18.66px` bold). En `tests/e2e/visual/museum-dialects.spec.ts`, `waitForImages` fuerza `img.loading = 'eager'` antes de esperar `decode()`, evitando que imágenes `loading="lazy"` fuera del viewport disparen descargas durante `toHaveScreenshot({ fullPage: true })`.
 - Assets demo locales y `seed-demo.ts` (T-A): `public/demo/<slug>/*.jpg` (44 imágenes originales listadas en `data/attributions.json`) reemplazan a `picsum.photos` en los 3 sitios publicados y `data/demo-seed/*`; `isAllowedMediaUrl` y `sanitizeExternalUrl` permiten `/demo/<slug>/<file>` con la misma protección contra path traversal que `/uploads/`. `VideoSection` soporta `posterUrl` mediante `VideoPlayerClient` (carga diferida del iframe al hacer clic) para mantener determinismo en Playwright. `scripts/seed-demo.ts` requiere `--compiler-options '{"module":"commonjs"}'` al invocarse con `npx ts-node`.
-- Multi-sitio (1 usuario → N sitios): `supabase/migrations/2026-11-26-multi-sitio.sql` elimina `artists_owner_user_id_key` y agrega `artists_owner_user_id_idx` (en dev local, los seeds se editan vía `/editor/<token>` y `/studio` gestiona los sitios creados desde `/signup` + `/onboarding`). `/studio` sirve `StudioDashboard` (más reciente destacado, otros sitios, `DeleteSiteModal` conectado a `DELETE /api/artists/[slug]`) y `/studio/[slug]` monta `StudioTopBar` con switcher + `EditorClient`, validando siempre propiedad en `getArtistBySlugAndUserId` y `verifyEditorRequest`. Correr `npm test` aislado del build/tsc en servidores con poca holgura de CPU evita falsos timeouts de 5s en `EditorClient.test.tsx`.
-- Handoff SSO desde Qatalog y deprecación de tokens en URL (`commercial-sso-f5`): `/sso` (`app/sso/page.tsx` + `SsoHandoffClient.tsx`) consume tokens de Supabase vía `POST /api/auth/sso-exchange` (rate-limited, email verificado en cloud, helper separado en `lib/auth/sso.ts` para respetar la regla de exports en `route.ts` de Next.js 14), `middleware.ts` excluye `sites` en `APP_SUBDOMAINS` y `sso` en `matcher`, `/editor/[token]` redirige en producción cuando `ALLOW_LEGACY_EDITOR_TOKEN_URL` no es `'true'`, y `NEXT_OUTPUT_STANDALONE=true` habilita builds standalone para Elástika.
+- Multi-sitio (1 usuario → N sitios): la tabla `artists` tiene `artists_owner_user_id_idx` sin restricción única (en dev local, los seeds se editan vía `/editor/<token>` y `/studio` gestiona los sitios creados desde `/signup` + `/onboarding`). `/studio` sirve `StudioDashboard` (más reciente destacado, otros sitios, `DeleteSiteModal` conectado a `DELETE /api/artists/[slug]`) y `/studio/[slug]` monta `StudioTopBar` con switcher + `EditorClient`, validando siempre propiedad en `getArtistBySlugAndUserId` y `verifyEditorRequest`. Correr `npm test` aislado del build/tsc en servidores con poca holgura de CPU evita falsos timeouts de 5s en `EditorClient.test.tsx`.
+- Handoff SSO desde Qatalog y deprecación de tokens en URL (`commercial-sso-f5`): `/sso` (`app/sso/page.tsx` + `SsoHandoffClient.tsx`) lee el pase del Hub en `#sso_token=` y lo canjea vía `POST /api/auth/sso-exchange` (rate-limited, JWT HS256 con `QUADRO_COMMERCIAL_SSO_SECRET`, `aud` `sites`, igual que StoreFront, helper separado en `lib/auth/sso.ts` para respetar la regla de exports en `route.ts` de Next.js), `middleware.ts` excluye `sites` en `APP_SUBDOMAINS` y `sso` en `matcher`, `/editor/[token]` redirige en producción cuando `ALLOW_LEGACY_EDITOR_TOKEN_URL` no es `'true'`, y `NEXT_OUTPUT_STANDALONE=true` habilita builds standalone para Elástika.
 
 ## Historial de tiempos
 

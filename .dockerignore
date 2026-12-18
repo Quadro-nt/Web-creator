@@ -1,0 +1,28 @@
+.git
+.github
+.claude
+.agents
+.squad
+.superpowers
+graphify-out
+node_modules
+.next
+coverage
+playwright-report
+test-results
+tsconfig.tsbuildinfo
+.env*
+
+# Tests and docs are not part of the image
+__tests__
+**/__tests__
+middleware.__tests__
+e2e
+tests
+docs
+tickets
+*.md
+
+# File-mode runtime data and demo tokens: production uses STORAGE_BACKEND=postgres
+data
+public/uploads

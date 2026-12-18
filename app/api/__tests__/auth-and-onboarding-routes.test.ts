@@ -8,63 +8,15 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, jest } from '@je
 
 const ACCESS_COOKIE = 'qs_access_token'
 const REFRESH_COOKIE = 'qs_refresh_token'
-const PKCE_COOKIE_PREFIX = 'qs_pkce_'
-
 const mockRevalidatePath = jest.fn()
-let mockStorageBackend: 'file' | 'cloud' = 'file'
-
-const mockSignUp = jest.fn<(...args: unknown[]) => Promise<unknown>>()
-const mockSignInWithOAuth = jest.fn<(...args: unknown[]) => Promise<unknown>>()
-const mockExchangeCodeForSession = jest.fn<(...args: unknown[]) => Promise<unknown>>()
-const mockArtistsMaybeSingle = jest.fn<() => Promise<unknown>>()
-const mockArtistsOrder = jest.fn<() => Promise<unknown>>(async () => ({ data: [], error: null }))
 
 jest.mock('next/cache', () => ({
   revalidatePath: mockRevalidatePath,
 }))
 
-jest.mock('@/lib/cloud/supabase-client', () => {
-  const actual = jest.requireActual('@/lib/cloud/supabase-client') as Record<string, unknown>
-  return {
-    ...actual,
-    getStorageBackend: () => mockStorageBackend,
-    createSupabaseAuthClient: (options?: {
-      storage?: {
-        getItem: (key: string) => string | null
-        setItem: (key: string, value: string) => void
-        removeItem: (key: string) => void
-      }
-    }) => ({
-      auth: {
-        signUp: (...args: unknown[]) => mockSignUp(...args),
-        signInWithOAuth: async (...args: unknown[]) => {
-          options?.storage?.setItem('sb-test-auth-token-code-verifier', 'verifier-123')
-          return mockSignInWithOAuth(...args)
-        },
-        exchangeCodeForSession: async (code: string) => {
-          const verifier = options?.storage?.getItem('sb-test-auth-token-code-verifier') ?? null
-          return mockExchangeCodeForSession(code, verifier)
-        },
-      },
-    }),
-    getSupabaseAdminClient: () => ({
-      from: () => ({
-        select: () => ({
-          eq: () => ({
-            maybeSingle: () => mockArtistsMaybeSingle(),
-            order: () => mockArtistsOrder(),
-          }),
-        }),
-      }),
-    }),
-  }
-})
-
 let signupPost: (req: Request) => Promise<Response>
 let loginPost: (req: Request) => Promise<Response>
 let logoutPost: () => Promise<Response>
-let googleOAuthGet: (req: Request) => Promise<Response>
-let callbackGet: (req: Request) => Promise<Response>
 let onboardingGet: (req: Request) => Promise<Response>
 let onboardingPost: (req: Request) => Promise<Response>
 
@@ -89,28 +41,17 @@ describe('Auth & Onboarding API routes', () => {
     const signupMod = await import('@/app/api/auth/signup/route')
     const loginMod = await import('@/app/api/auth/login/route')
     const logoutMod = await import('@/app/api/auth/logout/route')
-    const googleMod = await import('@/app/api/auth/oauth/google/route')
-    const callbackMod = await import('@/app/api/auth/callback/route')
     const onboardingMod = await import('@/app/api/onboarding/route')
 
     signupPost = signupMod.POST
     loginPost = loginMod.POST
     logoutPost = logoutMod.POST
-    googleOAuthGet = googleMod.GET
-    callbackGet = callbackMod.GET
     onboardingGet = onboardingMod.GET
     onboardingPost = onboardingMod.POST
   })
 
   beforeEach(() => {
-    mockStorageBackend = 'file'
     mockRevalidatePath.mockReset()
-    mockSignUp.mockReset()
-    mockSignInWithOAuth.mockReset()
-    mockExchangeCodeForSession.mockReset()
-    mockArtistsMaybeSingle.mockReset()
-    mockArtistsOrder.mockReset()
-    mockArtistsOrder.mockResolvedValue({ data: [], error: null })
   })
 
   afterAll(async () => {
@@ -172,43 +113,6 @@ describe('Auth & Onboarding API routes', () => {
       expect(res.status).toBe(409)
       const data = (await res.json()) as { error: string }
       expect(data.error).toMatch(/existe/i)
-    })
-
-    it('returns needsEmailConfirmation when cloud signup requires email verification', async () => {
-      mockStorageBackend = 'cloud'
-      mockSignUp.mockResolvedValue({
-        data: { user: { id: 'cloud-user-1', email: 'confirm@quadro.test' }, session: null },
-        error: null,
-      })
-
-      const req = new Request('http://localhost:3000/api/auth/signup', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({
-          email: 'confirm@quadro.test',
-          password: 'password123',
-          template: 'immersive',
-        }),
-      })
-
-      const res = await signupPost(req)
-      expect(res.status).toBe(200)
-      expect(mockSignUp).toHaveBeenCalledWith(
-        expect.objectContaining({
-          email: 'confirm@quadro.test',
-          options: { emailRedirectTo: 'http://localhost:3000/api/auth/callback?template=immersive' },
-        })
-      )
-      const data = (await res.json()) as {
-        ok: boolean
-        needsEmailConfirmation: boolean
-        message: string
-      }
-      expect(data).toEqual({
-        ok: true,
-        needsEmailConfirmation: true,
-        message: 'Revisa tu correo para confirmar tu cuenta y continuar.',
-      })
     })
   })
 
@@ -387,60 +291,6 @@ describe('Auth & Onboarding API routes', () => {
       )
       expect(loginAfterRes.status).toBe(200)
       expect(await loginAfterRes.json()).toEqual({ ok: true, redirectTo: '/studio' })
-    })
-  })
-
-  describe('GET /api/auth/oauth/google & GET /api/auth/callback', () => {
-    it('redirects to oauth_unavailable when storage backend is file', async () => {
-      const res = await googleOAuthGet(new Request('http://localhost:3000/api/auth/oauth/google'))
-      expect(res.status).toBe(307)
-      expect(res.headers.get('location')).toBe('http://localhost:3000/login?error=oauth_unavailable')
-    })
-
-    it('initiates PKCE OAuth and exchanges code in callback', async () => {
-      mockStorageBackend = 'cloud'
-      mockSignInWithOAuth.mockResolvedValue({
-        data: { url: 'https://accounts.google.com/o/oauth2/v2/auth?state=abc' },
-        error: null,
-      })
-
-      const startRes = await googleOAuthGet(
-        new Request('http://localhost:3000/api/auth/oauth/google?template=immersive')
-      )
-      expect(startRes.status).toBe(307)
-      expect(startRes.headers.get('location')).toBe(
-        'https://accounts.google.com/o/oauth2/v2/auth?state=abc'
-      )
-      const pkceCookieHeader = extractCookieHeader(startRes)
-      expect(pkceCookieHeader).toContain(`${PKCE_COOKIE_PREFIX}sb-test-auth-token-code-verifier=verifier-123`)
-
-      const missingCodeRes = await callbackGet(
-        new Request('http://localhost:3000/api/auth/callback')
-      )
-      expect(missingCodeRes.status).toBe(307)
-      expect(missingCodeRes.headers.get('location')).toBe('http://localhost:3000/login?error=missing_code')
-
-      mockExchangeCodeForSession.mockResolvedValue({
-        data: {
-          user: { id: 'oauth-user-1', email: 'google@quadro.test' },
-          session: { access_token: 'cloud-access', refresh_token: 'cloud-refresh' },
-        },
-        error: null,
-      })
-      mockArtistsMaybeSingle.mockResolvedValue({ data: null, error: null })
-
-      const cbRes = await callbackGet(
-        new Request('http://localhost:3000/api/auth/callback?code=oauth-code-1&template=immersive', {
-          headers: { cookie: pkceCookieHeader },
-        })
-      )
-      expect(mockExchangeCodeForSession).toHaveBeenCalledWith('oauth-code-1', 'verifier-123')
-      expect(cbRes.status).toBe(307)
-      expect(cbRes.headers.get('location')).toBe('http://localhost:3000/onboarding?template=immersive')
-      const setCookie = cbRes.headers.get('set-cookie') ?? ''
-      expect(setCookie).toContain(`${ACCESS_COOKIE}=cloud-access`)
-      expect(setCookie).toContain(`${REFRESH_COOKIE}=cloud-refresh`)
-      expect(setCookie).toContain(`${PKCE_COOKIE_PREFIX}sb-test-auth-token-code-verifier=;`)
     })
   })
 })

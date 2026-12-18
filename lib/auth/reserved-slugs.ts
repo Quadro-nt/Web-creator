@@ -24,6 +24,18 @@ export const RESERVED_ARTIST_SLUGS = new Set([
   'cdn',
   'mail',
   'blog',
+  // Subdomains already taken by other Quadro services in DNS (explicit records win over *.quadro-nt.com)
+  'arte',
+  'crm',
+  'ftp',
+  'heritage',
+  'links',
+  'localhost',
+  'mockups',
+  'os',
+  'social',
+  'ssh',
+  'storefront',
 ])
 
 const VALID_ARTIST_SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/

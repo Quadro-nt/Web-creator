@@ -10,10 +10,11 @@ export const fetchCache = 'force-no-store'
 export const revalidate = 0
 
 type Props = {
-  params: { artist: string; slug: string }
+  params: Promise<{ artist: string; slug: string }>
 }
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
+export async function generateMetadata(props: Props): Promise<Metadata> {
+  const params = await props.params;
   const worksRepo = getWorksRepository()
   const work = await worksRepo.getWork(params.artist, params.slug)
   if (!work) {
@@ -40,7 +41,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   }
 }
 
-export default async function ArtworkPage({ params }: Props) {
+export default async function ArtworkPage(props: Props) {
+  const params = await props.params;
   const worksRepo = getWorksRepository()
   const allWorks = await worksRepo.getWorks(params.artist)
   const work = allWorks.find((w) => w.slug === params.slug) ?? (await worksRepo.getWork(params.artist, params.slug))

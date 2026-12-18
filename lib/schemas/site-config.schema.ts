@@ -68,12 +68,8 @@ export function isAllowedMediaUrl(value: string): boolean {
     return false
   }
 
-  const configuredHosts = [
-    normalizeMediaHost(process.env.NEXT_PUBLIC_SUPABASE_MEDIA_HOST),
-    normalizeMediaHost(process.env.NEXT_PUBLIC_MEDIA_HOST),
-  ].filter((h): h is string => Boolean(h))
-
-  if (configuredHosts.includes(hostname)) {
+  const configuredHost = normalizeMediaHost(process.env.NEXT_PUBLIC_MEDIA_HOST)
+  if (configuredHost && configuredHost === hostname) {
     return true
   }
 
@@ -155,7 +151,7 @@ const SectionConfigSchema = z.object({
   type: z.enum(SECTION_TYPES),
   variant: z.string(),
   visible: z.boolean(),
-  content: z.record(z.unknown()),
+  content: z.record(z.string(), z.unknown()),
   style: SectionStyleSchema.optional(),
 })
 

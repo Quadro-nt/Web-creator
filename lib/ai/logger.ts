@@ -1,6 +1,7 @@
 import { promises as fs } from 'node:fs'
 import path from 'node:path'
-import { getStorageBackend, getSupabaseAdminClient } from '@/lib/cloud/supabase-client'
+import { getStorageBackend } from '@/lib/db/backend'
+import { getDb } from '@/lib/db/postgres'
 
 export type AILogEntry = {
   timestamp: string
@@ -19,20 +20,19 @@ export async function logAIRequest(
   entry: AILogEntry,
   baseDir?: string
 ): Promise<void> {
-  if (!baseDir && getStorageBackend() === 'cloud') {
-    const supabase = getSupabaseAdminClient()
-    const { error } = await supabase.from('ai_logs').insert({
-      artist_slug: entry.artistSlug,
-      prompt: entry.prompt,
-      applied: entry.applied,
-      unsatisfied: entry.unsatisfied,
-      validation_error: entry.validationError,
-      created_at: entry.timestamp,
-    })
-
-    if (error) {
-      throw new Error(error.message)
-    }
+  if (!baseDir && getStorageBackend() === 'postgres') {
+    await getDb().query(
+      `INSERT INTO ai_logs (artist_slug, prompt, applied, unsatisfied, validation_error, created_at)
+       VALUES ($1, $2, $3, $4, $5, $6)`,
+      [
+        entry.artistSlug,
+        entry.prompt,
+        entry.applied,
+        JSON.stringify(entry.unsatisfied),
+        entry.validationError,
+        entry.timestamp,
+      ]
+    )
     return
   }
 

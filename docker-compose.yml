@@ -1,0 +1,60 @@
+name: quadro-sites
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+
+  postgres:
+    # Same image as StoreFront on the VPS, so it takes no extra disk
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: quadro_sites
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD no definida}
+      POSTGRES_DB: quadro_sites
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    # No published ports: only reachable from the internal Docker network
+    mem_limit: 256m
+    logging: *logging
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U quadro_sites"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+
+  web:
+    image: ${IMAGE:-quadro-sites:latest}
+    build:
+      context: .
+      args:
+        NEXT_PUBLIC_BASE_URL: ${NEXT_PUBLIC_BASE_URL:-}
+        NEXT_PUBLIC_WHATSAPP_NUMBER: ${NEXT_PUBLIC_WHATSAPP_NUMBER:-}
+        NEXT_PUBLIC_AI_ENABLED: ${NEXT_PUBLIC_AI_ENABLED:-false}
+        NEXT_PUBLIC_MEDIA_HOST: ${NEXT_PUBLIC_MEDIA_HOST:-}
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    env_file: ${COMPOSE_ENV_FILE:-.env}
+    environment:
+      STORAGE_BACKEND: postgres
+      DATABASE_URL: postgresql://quadro_sites:${POSTGRES_PASSWORD}@postgres:5432/quadro_sites
+      UPLOADS_DIR: /data/uploads
+    volumes:
+      - uploads:/data/uploads
+    ports:
+      - "127.0.0.1:${WEB_PORT:-3600}:3000"
+    mem_limit: 384m
+    logging: *logging
+
+volumes:
+  pgdata:
+    name: quadro-sites_pgdata
+  uploads:
+    name: quadro-sites_uploads

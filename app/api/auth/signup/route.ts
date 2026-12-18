@@ -1,8 +1,8 @@
 import { NextResponse } from 'next/server'
+import { mailErrorResponse } from '@/lib/mail/mail-error-response'
 import { z } from 'zod'
 import {
   ACCESS_COOKIE,
-  PKCE_COOKIE_PREFIX,
   REFRESH_COOKIE,
   buildSessionCookieOptions,
   signUpWithEmail,
@@ -10,7 +10,6 @@ import {
 
 const ACCESS_MAX_AGE_SECONDS = 60 * 60 * 24 * 7
 const REFRESH_MAX_AGE_SECONDS = 60 * 60 * 24 * 30
-const PKCE_COOKIE_MAX_AGE_SECONDS = 3600
 
 const SignupBodySchema = z.object({
   email: z.string().trim().email('Ingresa un correo electrónico válido.'),
@@ -38,31 +37,24 @@ export async function POST(request: Request) {
   }
 
   const { email, password, template } = parsed.data
-  const origin = new URL(request.url).origin
-  const emailRedirectTo = `${origin}/api/auth/callback${template ? `?template=${template}` : ''}`
 
-  const result = await signUpWithEmail({ email, password, emailRedirectTo })
+  let result: Awaited<ReturnType<typeof signUpWithEmail>>
+  try {
+    result = await signUpWithEmail({ email, password })
+  } catch (err) {
+    return mailErrorResponse(err)
+  }
   if (!result.ok) {
     const isDuplicate = /ya existe|already registered|already exists/i.test(result.error)
     return NextResponse.json({ error: result.error }, { status: isDuplicate ? 409 : 400 })
   }
 
   if (result.needsEmailConfirmation || !result.tokens) {
-    const response = NextResponse.json({
+    return NextResponse.json({
       ok: true,
       needsEmailConfirmation: true,
       message: 'Revisa tu correo para confirmar tu cuenta y continuar.',
     })
-    if (result.needsEmailConfirmation && result.pkceCookies?.length) {
-      const pkceOptions = buildSessionCookieOptions(PKCE_COOKIE_MAX_AGE_SECONDS)
-      for (const cookie of result.pkceCookies) {
-        const cookieName = cookie.name.startsWith(PKCE_COOKIE_PREFIX)
-          ? cookie.name
-          : `${PKCE_COOKIE_PREFIX}${cookie.name}`
-        response.cookies.set(cookieName, cookie.value, pkceOptions)
-      }
-    }
-    return response
   }
 
   const redirectTo = template ? `/onboarding?template=${template}` : '/onboarding'

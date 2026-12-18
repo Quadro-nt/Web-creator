@@ -1,5 +1,12 @@
-import { createSupabaseAuthClient, getStorageBackend } from '../cloud/supabase-client'
-import { getSessionUserFromTokens, type SessionTokens, type SessionUser } from './session'
+import { createHmac, timingSafeEqual } from 'crypto'
+import { getStorageBackend } from '../db/backend'
+import { upsertVerifiedAccount } from './accounts'
+import {
+  createAccountSessionTokens,
+  getSessionUserFromTokens,
+  type SessionTokens,
+  type SessionUser,
+} from './session'
 
 const DEFAULT_ALLOWED_ORIGINS = ['https://quadro-nt.com', 'https://sites.quadro-nt.com']
 const DEV_ALLOWED_ORIGINS = ['http://localhost:3000', 'http://127.0.0.1:3000']
@@ -32,7 +39,7 @@ export type SsoExchangeResult =
     }
   | {
       ok: false
-      status: 401
+      status: 401 | 503
       code: string
       error: string
     }
@@ -149,16 +156,72 @@ export function resetSsoExchangeRateLimit(): void {
   ssoRateLimitStore.clear()
 }
 
-/** Validates a Supabase (or local dev) access token and returns the authenticated user and tokens. */
-export async function exchangeSupabaseAccessToken(
-  params: { accessToken: string; refreshToken?: string },
+/** Longest lifetime the Quadro Hub may give a handoff token (its minting caps it at 600 s). */
+export const QUADRO_HANDOFF_MAX_TTL_SECONDS = 600
+const QUADRO_HANDOFF_LEEWAY_SECONDS = 30
+
+export type QuadroHandoffClaims = { sub: string; email: string }
+
+function decodeJwtSegment(segment: string): Record<string, unknown> | null {
+  try {
+    const parsed: unknown = JSON.parse(Buffer.from(segment, 'base64url').toString('utf8'))
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed)
+      ? (parsed as Record<string, unknown>)
+      : null
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Verifies a handoff JWT minted by the Quadro Hub (commercial_sso_sign_handoff_jwt in
+ * the shop): HS256 with the shared secret, matching iss and aud, unexpired with 30 s of
+ * leeway, a lifetime of at most 600 s, and a verified email. Same rules as StoreFront.
+ */
+export function verifyQuadroHandoffJwt(
+  token: string,
+  options: { secret: string; issuer: string; audience: string; nowSeconds?: number }
+): QuadroHandoffClaims | null {
+  const parts = token.split('.')
+  if (parts.length !== 3 || parts.some((part) => !part)) return null
+  const [encodedHeader, encodedPayload, signature] = parts
+
+  const header = decodeJwtSegment(encodedHeader)
+  if (header?.alg !== 'HS256') return null
+
+  const expected = createHmac('sha256', options.secret)
+    .update(`${encodedHeader}.${encodedPayload}`)
+    .digest()
+  const actual = Buffer.from(signature, 'base64url')
+  if (actual.length !== expected.length || !timingSafeEqual(actual, expected)) return null
+
+  const claims = decodeJwtSegment(encodedPayload)
+  if (!claims) return null
+
+  const now = options.nowSeconds ?? Math.floor(Date.now() / 1000)
+  const { iss, aud, sub, email, email_verified: emailVerified, iat, exp } = claims
+  const audiences = Array.isArray(aud) ? aud : [aud]
+  if (iss !== options.issuer || !audiences.includes(options.audience)) return null
+  if (typeof iat !== 'number' || typeof exp !== 'number') return null
+  if (exp <= iat || exp - iat > QUADRO_HANDOFF_MAX_TTL_SECONDS) return null
+  if (exp + QUADRO_HANDOFF_LEEWAY_SECONDS <= now || iat - QUADRO_HANDOFF_LEEWAY_SECONDS > now) return null
+  if (emailVerified !== true) return null
+
+  const cleanSub = typeof sub === 'string' ? sub.trim() : ''
+  const cleanEmail = typeof email === 'string' ? email.trim().toLowerCase() : ''
+  if (!cleanSub || !cleanEmail) return null
+  return { sub: cleanSub, email: cleanEmail }
+}
+
+/**
+ * Exchanges a Quadro Hub handoff token for a Quadro Sites session, creating the account
+ * on first use. In file mode (local development) it accepts a local session token instead.
+ */
+export async function exchangeQuadroSsoToken(
+  params: { accessToken: string },
   baseDir?: string
 ): Promise<SsoExchangeResult> {
   const accessToken = typeof params.accessToken === 'string' ? params.accessToken.trim() : ''
-  const refreshToken =
-    typeof params.refreshToken === 'string' && params.refreshToken.trim()
-      ? params.refreshToken.trim()
-      : undefined
 
   if (!accessToken) {
     return {
@@ -169,52 +232,34 @@ export async function exchangeSupabaseAccessToken(
     }
   }
 
-  if (!baseDir && getStorageBackend() === 'cloud') {
-    const supabase = createSupabaseAuthClient()
-    const { data, error } = await supabase.auth.getUser(accessToken)
-    if (error || !data.user?.id || !data.user?.email) {
+  if (!baseDir && getStorageBackend() === 'postgres') {
+    const secret = process.env.QUADRO_COMMERCIAL_SSO_SECRET?.trim()
+    if (!secret) {
+      return {
+        ok: false,
+        status: 503,
+        code: 'sso_not_configured',
+        error: 'El acceso con cuenta Quadro no está disponible en este momento.',
+      }
+    }
+
+    const claims = verifyQuadroHandoffJwt(accessToken, {
+      secret,
+      issuer: getQuadroSsoConfig().hubUrl,
+      audience: process.env.QUADRO_SSO_AUDIENCE?.trim() || 'sites',
+    })
+    if (!claims) {
       return {
         ok: false,
         status: 401,
         code: 'invalid_token',
-        error: error?.message ?? 'Token inválido o expirado.',
+        error: 'Token inválido o expirado.',
       }
     }
 
-    const userRecord = data.user as {
-      id: string
-      email: string
-      email_confirmed_at?: string | null
-      confirmed_at?: string | null
-      user_metadata?: { email_verified?: unknown } | null
-    }
-
-    const isEmailVerified = Boolean(
-      userRecord.email_confirmed_at ||
-        userRecord.confirmed_at ||
-        userRecord.user_metadata?.email_verified === true
-    )
-
-    if (!isEmailVerified) {
-      return {
-        ok: false,
-        status: 401,
-        code: 'email_not_verified',
-        error: 'Debes verificar tu correo electrónico antes de continuar.',
-      }
-    }
-
-    return {
-      ok: true,
-      user: {
-        id: data.user.id,
-        email: data.user.email,
-      },
-      tokens: {
-        accessToken,
-        ...(refreshToken ? { refreshToken } : {}),
-      },
-    }
+    const account = await upsertVerifiedAccount(claims.email)
+    const user: SessionUser = { id: account.id, email: account.email }
+    return { ok: true, user, tokens: createAccountSessionTokens(user, account.sessionVersion) }
   }
 
   const resolved = await getSessionUserFromTokens(
@@ -233,9 +278,6 @@ export async function exchangeSupabaseAccessToken(
   return {
     ok: true,
     user: resolved.user,
-    tokens: {
-      accessToken,
-      ...(refreshToken ? { refreshToken } : {}),
-    },
+    tokens: { accessToken },
   }
 }

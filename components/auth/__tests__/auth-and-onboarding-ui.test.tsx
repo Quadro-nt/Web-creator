@@ -49,24 +49,30 @@ describe('AuthFormCard', () => {
     global.fetch = originalFetch
   })
 
-  it('renders Google OAuth link and translates oauth_unavailable initialError in login mode', () => {
-    render(<AuthFormCard mode="login" initialError="oauth_unavailable" />)
+  it('offers email login and password recovery, without Google, in login mode', () => {
+    render(<AuthFormCard mode="login" />)
 
-    const googleLink = screen.getByRole('link', { name: /continuar con google/i })
-    expect(googleLink).toHaveAttribute('href', '/api/auth/oauth/google')
-    expect(screen.getByRole('alert')).toHaveTextContent(
-      'El inicio con Google no está activo en este entorno. Usa tu correo y contraseña.'
+    expect(screen.queryByRole('link', { name: /google/i })).toBeNull()
+    expect(screen.getByRole('link', { name: /olvidaste tu contraseña/i })).toHaveAttribute(
+      'href',
+      '/recuperar'
     )
-    expect(screen.getByText(/o con tu correo/i)).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /volver al inicio/i })).toHaveAttribute('href', '/')
   })
 
-  it('translates missing_code initialError', () => {
-    render(<AuthFormCard mode="login" initialError="missing_code" />)
-
+  it('translates the verify_failed error and the verified and password_reset notices', () => {
+    const { unmount } = render(<AuthFormCard mode="login" initialError="verify_failed" />)
     expect(screen.getByRole('alert')).toHaveTextContent(
-      'No pudimos completar el acceso con Google. Inténtalo nuevamente.'
+      'El enlace de confirmación no es válido o ya venció.'
     )
+    unmount()
+
+    const verified = render(<AuthFormCard mode="login" initialNotice="verified" />)
+    expect(screen.getByRole('status')).toHaveTextContent('Tu correo quedó confirmado.')
+    verified.unmount()
+
+    render(<AuthFormCard mode="login" initialNotice="password_reset" />)
+    expect(screen.getByRole('status')).toHaveTextContent('Tu contraseña se actualizó.')
   })
 
   it('submits login credentials and redirects on success', async () => {
@@ -124,19 +130,13 @@ describe('AuthFormCard', () => {
     expect(mockPush).not.toHaveBeenCalled()
   })
 
-  it('includes template in Google OAuth link and shows email confirmation banner on signup', async () => {
+  it('sends the template with the signup and shows the email confirmation banner', async () => {
     const fetchMock = global.fetch as jest.MockedFunction<typeof fetch>
     fetchMock.mockResolvedValueOnce(
       createJsonResponse({ ok: true, needsEmailConfirmation: true })
     )
 
     render(<AuthFormCard mode="signup" initialTemplate="editorial" />)
-
-    const googleLink = screen.getByRole('link', { name: /continuar con google/i })
-    expect(googleLink).toHaveAttribute(
-      'href',
-      '/api/auth/oauth/google?template=editorial'
-    )
 
     fireEvent.change(screen.getByLabelText(/correo electrónico/i), {
       target: { value: 'nueva@artista.com' },

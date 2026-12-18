@@ -1,11 +1,5 @@
 /** @type {import('next').NextConfig} */
-const remotePatterns = [
-  {
-    protocol: 'https',
-    hostname: '**.supabase.co',
-    pathname: '/storage/v1/object/public/**',
-  },
-]
+const remotePatterns = []
 
 const mediaHost = process.env.NEXT_PUBLIC_MEDIA_HOST?.trim()
 if (mediaHost) {

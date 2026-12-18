@@ -26,12 +26,13 @@ function parseTemplateParam(
 }
 
 /** Server page for artist onboarding, allowing authenticated users to create their first or additional site. */
-export default async function OnboardingPage({
-  searchParams,
-}: {
-  searchParams?: { template?: string | string[] }
-}) {
-  const cookieStore = cookies()
+export default async function OnboardingPage(
+  props: {
+    searchParams?: Promise<{ template?: string | string[] }>
+  }
+) {
+  const searchParams = await props.searchParams;
+  const cookieStore = await cookies()
   const user = await getSessionUserFromCookies(cookieStore)
   if (!user) {
     if (hasRefreshCookie(cookieStore)) {

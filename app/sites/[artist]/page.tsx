@@ -14,7 +14,7 @@ export const fetchCache = 'force-no-store'
 export const revalidate = 0
 
 type Props = {
-  params: { artist: string }
+  params: Promise<{ artist: string }>
 }
 
 async function safeGetPublished(slug: string) {
@@ -47,7 +47,8 @@ function resolveSiteDescription(config: SiteConfig | null | undefined, home: Pag
   return subtitle || undefined
 }
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
+export async function generateMetadata(props: Props): Promise<Metadata> {
+  const params = await props.params;
   const config = await safeGetPublished(params.artist)
   const home = config?.pages?.find((p) => p.isHome)
   const title = home?.seo?.title ?? config?.identity.siteTitle ?? params.artist
@@ -67,7 +68,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   }
 }
 
-export default async function ArtistSitePage({ params }: Props) {
+export default async function ArtistSitePage(props: Props) {
+  const params = await props.params;
   const config = await safeGetPublished(params.artist)
 
   if (!config) {

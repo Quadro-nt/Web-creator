@@ -63,7 +63,7 @@ jest.mock('@/app/editor/[token]/EditorClient', () => ({
   ),
 }))
 
-let StudioEditorPage: (props: { params: { slug: string } }) => Promise<JSX.Element>
+let StudioEditorPage: (props: { params: Promise<{ slug: string }> }) => Promise<React.JSX.Element>
 
 beforeAll(async () => {
   StudioEditorPage = (await import('@/app/studio/[slug]/page')).default
@@ -82,7 +82,7 @@ describe('StudioEditorPage (/studio/[slug])', () => {
 
   it('redirects to /login when unauthenticated', async () => {
     mockGetSessionUserFromCookies.mockResolvedValue(null)
-    await expect(StudioEditorPage({ params: { slug: 'lionel-arts' } })).rejects.toThrow(
+    await expect(StudioEditorPage({ params: Promise.resolve({ slug: 'lionel-arts' }) })).rejects.toThrow(
       'REDIRECT:/login'
     )
   })
@@ -91,7 +91,7 @@ describe('StudioEditorPage (/studio/[slug])', () => {
     mockGetSessionUserFromCookies.mockResolvedValue({ id: 'u1', email: 'a@b.com' })
     mockGetArtistBySlugAndUserId.mockResolvedValue(null)
 
-    await expect(StudioEditorPage({ params: { slug: 'ajeno' } })).rejects.toThrow('NOT_FOUND')
+    await expect(StudioEditorPage({ params: Promise.resolve({ slug: 'ajeno' }) })).rejects.toThrow('NOT_FOUND')
   })
 
   it('mounts StudioTopBar and EditorClient when site is owned by user', async () => {
@@ -115,7 +115,7 @@ describe('StudioEditorPage (/studio/[slug])', () => {
     mockGetArtistBySlugAndUserId.mockResolvedValue(owned)
     mockGetArtistsByUserId.mockResolvedValue([owned, other])
 
-    const tree = await StudioEditorPage({ params: { slug: 'lionel-arts' } })
+    const tree = await StudioEditorPage({ params: Promise.resolve({ slug: 'lionel-arts' }) })
     render(tree)
 
     expect(screen.getByTestId('mock-editor-client')).toHaveTextContent('Editor:lionel-arts')

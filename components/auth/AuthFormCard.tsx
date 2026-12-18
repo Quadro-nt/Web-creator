@@ -8,60 +8,35 @@ export type AuthFormCardProps = {
   mode: 'login' | 'signup'
   initialTemplate?: string
   initialError?: string
-  initialNext?: string
+  initialNotice?: string
 }
 
 function translateInitialError(errorCode?: string): string | null {
   if (!errorCode) return null
   if (errorCode === 'legacy_token_deprecated') {
-    return 'El acceso con enlace de token fue retirado por seguridad. Inicia sesión con tu cuenta Quadro (Google) para abrir tu estudio.'
+    return 'El acceso con enlace de token fue retirado por seguridad. Inicia sesión con tu cuenta para abrir tu estudio.'
   }
   if (errorCode === 'sso_failed') {
-    return 'No pudimos validar tu sesión de Quadro. Inicia sesión con Google para continuar.'
+    return 'No pudimos validar tu sesión de Quadro. Inicia sesión con tu correo para continuar.'
   }
-  if (errorCode === 'oauth_unavailable') {
-    return 'El inicio con Google no está activo en este entorno. Usa tu correo y contraseña.'
-  }
-  if (errorCode === 'oauth_failed' || errorCode === 'missing_code') {
-    return 'No pudimos completar el acceso con Google. Inténtalo nuevamente.'
+  if (errorCode === 'verify_failed') {
+    return 'El enlace de confirmación no es válido o ya venció. Inicia sesión y te enviaremos uno nuevo.'
   }
   return 'No pudimos completar el acceso. Inténtalo nuevamente.'
 }
 
-function GoogleIcon() {
-  return (
-    <svg
-      aria-hidden="true"
-      className="h-4 w-4 shrink-0"
-      viewBox="0 0 24 24"
-      fill="none"
-    >
-      <path
-        d="M21.805 10.023H12.18v3.955h5.517c-.238 1.273-.957 2.352-2.04 3.074v2.556h3.3c1.93-1.778 3.043-4.395 3.043-7.495 0-.695-.063-1.364-.195-2.09Z"
-        fill="#4285F4"
-      />
-      <path
-        d="M12.18 22c2.755 0 5.066-.914 6.755-2.473l-3.3-2.556c-.914.613-2.083.977-3.455.977-2.656 0-4.906-1.793-5.71-4.203H3.06v2.637C4.74 19.719 8.19 22 12.18 22Z"
-        fill="#34A853"
-      />
-      <path
-        d="M6.47 13.745a5.98 5.98 0 0 1 0-3.49V7.618H3.06a9.996 9.996 0 0 0 0 8.764l3.41-2.637Z"
-        fill="#FBBC05"
-      />
-      <path
-        d="M12.18 6.052c1.498 0 2.842.515 3.9 1.527l2.926-2.926C17.242 3.012 14.93 2 12.18 2 8.19 2 4.74 4.281 3.06 7.618l3.41 2.637c.804-2.41 3.054-4.203 5.71-4.203Z"
-        fill="#EA4335"
-      />
-    </svg>
-  )
+function translateInitialNotice(noticeCode?: string): string | null {
+  if (noticeCode === 'verified') return 'Tu correo quedó confirmado. Ya puedes iniciar sesión.'
+  if (noticeCode === 'password_reset') return 'Tu contraseña se actualizó. Inicia sesión con la nueva.'
+  return null
 }
 
-/** Editorial authentication card supporting Google OAuth and email/password login or signup. */
+/** Editorial authentication card for email/password login or signup. */
 export function AuthFormCard({
   mode,
   initialTemplate,
   initialError,
-  initialNext,
+  initialNotice,
 }: AuthFormCardProps) {
   const router = useRouter()
   const [email, setEmail] = useState('')
@@ -70,15 +45,12 @@ export function AuthFormCard({
   const [errorField, setErrorField] = useState<'email' | 'password' | 'both' | null>(() =>
     initialError ? 'both' : null
   )
-  const [confirmationMessage, setConfirmationMessage] = useState<string | null>(null)
+  const [confirmationMessage, setConfirmationMessage] = useState<string | null>(() =>
+    translateInitialNotice(initialNotice)
+  )
   const [isSubmitting, setIsSubmitting] = useState(false)
 
   const isSignup = mode === 'signup'
-  const googleParams = new URLSearchParams()
-  if (initialTemplate) googleParams.set('template', initialTemplate)
-  if (initialNext) googleParams.set('next', initialNext)
-  const googleQuery = googleParams.toString()
-  const googleHref = `/api/auth/oauth/google${googleQuery ? `?${googleQuery}` : ''}`
 
   const emailInvalid = Boolean(error && (errorField === 'email' || errorField === 'both'))
   const passwordInvalid = Boolean(error && (errorField === 'password' || errorField === 'both'))
@@ -190,22 +162,6 @@ export function AuthFormCard({
         </div>
       )}
 
-      <a
-        href={googleHref}
-        className="flex w-full items-center justify-center gap-2.5 rounded-xl border border-[#161616]/20 bg-[#FAF8F5] px-4 py-2.5 text-sm font-medium text-[#161616] transition hover:border-[#161616]/40 hover:bg-[#161616]/[0.03]"
-      >
-        <GoogleIcon />
-        <span>Continuar con Google (cuenta Quadro)</span>
-      </a>
-
-      <div className="my-6 flex items-center gap-3">
-        <div className="h-px flex-1 bg-[#161616]/12" />
-        <span className="text-xs uppercase tracking-[0.14em] text-[#161616]/50">
-          o con tu correo
-        </span>
-        <div className="h-px flex-1 bg-[#161616]/12" />
-      </div>
-
       <form onSubmit={handleSubmit} className="space-y-4" noValidate>
         <div>
           <label
@@ -250,9 +206,18 @@ export function AuthFormCard({
             placeholder={isSignup ? 'Mínimo 8 caracteres' : '••••••••'}
             className="w-full rounded-xl border border-[#161616]/20 bg-[#FAF8F5] px-3.5 py-2.5 text-sm text-[#161616] placeholder:text-[#161616]/40 focus:border-[#9A5220] focus:outline-none focus:ring-2 focus:ring-[#9A5220]/25"
           />
-          {isSignup && (
+          {isSignup ? (
             <p id="auth-password-help" className="mt-1.5 text-xs text-[#161616]/60">
               Usa al menos 8 caracteres para proteger tu estudio.
+            </p>
+          ) : (
+            <p className="mt-1.5 text-right text-xs">
+              <Link
+                href="/recuperar"
+                className="font-medium text-[#9A5220] underline-offset-4 hover:text-[#7E4118] hover:underline"
+              >
+                ¿Olvidaste tu contraseña?
+              </Link>
             </p>
           )}
         </div>

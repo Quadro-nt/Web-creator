@@ -1,8 +1,6 @@
 import { mkdir, readdir, stat, writeFile } from 'fs/promises'
 import path from 'path'
 import { isSafeArtistSlug } from '@/lib/auth/verify-api-request'
-import { getStorageBackend } from '@/lib/cloud/supabase-client'
-import { createSupabaseMediaAdapter } from './supabase-media-adapter'
 
 export type MediaItem = {
   url: string
@@ -87,8 +85,17 @@ export function sanitizeMediaFilename(originalName: string, mimeType: string): s
   return `${prefix}-${safeBase || 'imagen'}${ext}`
 }
 
+/**
+ * Directory that holds uploaded images, one folder per artist. UPLOADS_DIR points it at
+ * a persistent volume in production; by default it is public/uploads for dev and tests.
+ */
+export function getUploadsRoot(): string {
+  const configured = process.env.UPLOADS_DIR?.trim()
+  return configured ? path.resolve(configured) : path.join(process.cwd(), 'public', 'uploads')
+}
+
 export function createLocalMediaAdapter(uploadsRoot?: string): MediaAdapter {
-  const rootDir = uploadsRoot ?? path.join(process.cwd(), 'public', 'uploads')
+  const rootDir = uploadsRoot ?? getUploadsRoot()
 
   function artistUploadDir(artistSlug: string): string {
     if (!isSafeArtistSlug(artistSlug)) {
@@ -151,11 +158,7 @@ export function createLocalMediaAdapter(uploadsRoot?: string): MediaAdapter {
   }
 }
 
-export { createSupabaseMediaAdapter }
-
-/** Returns the active MediaAdapter according to STORAGE_BACKEND. */
+/** Returns the MediaAdapter: images are stored on disk under getUploadsRoot() in every backend. */
 export function getMediaAdapter(): MediaAdapter {
-  return getStorageBackend() === 'cloud'
-    ? createSupabaseMediaAdapter()
-    : createLocalMediaAdapter()
+  return createLocalMediaAdapter()
 }

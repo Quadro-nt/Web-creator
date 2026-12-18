@@ -12,7 +12,7 @@ export function getScrollRevealClasses(variant: 'none' | 'soft' | 'bold'): strin
 }
 
 export function useScrollReveal(variant: 'none' | 'soft' | 'bold'): {
-  ref: RefObject<HTMLDivElement>
+  ref: RefObject<HTMLDivElement | null>
   className: string
 } {
   const ref = useRef<HTMLDivElement>(null)

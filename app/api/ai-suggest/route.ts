@@ -8,6 +8,7 @@ import type { AIProvider } from '@/lib/ai/provider'
 import { checkLimit, incrementCount } from '@/lib/ai/rate-limiter'
 import { logAIRequest } from '@/lib/ai/logger'
 import { verifyEditorRequest } from '@/lib/auth/verify-api-request'
+import { isAiEnabled } from '@/lib/ai/feature-flag'
 
 const BodySchema = z.object({
   artistSlug: z.string().min(1),
@@ -32,6 +33,10 @@ function pickProvider(): AIProvider {
 }
 
 export async function POST(request: Request) {
+  if (!isAiEnabled()) {
+    return NextResponse.json({ error: 'Not found' }, { status: 404 })
+  }
+
   let body: unknown
   try {
     body = await request.json()

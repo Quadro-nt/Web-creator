@@ -10,7 +10,7 @@ export const dynamic = 'force-dynamic'
 export const fetchCache = 'force-no-store'
 export const revalidate = 0
 
-type Props = { params: { artist: string; page: string } }
+type Props = { params: Promise<{ artist: string; page: string }> }
 
 async function safeGetPublished(slug: string) {
   try {
@@ -30,7 +30,8 @@ async function safeGetWorks(slug: string) {
   }
 }
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
+export async function generateMetadata(props: Props): Promise<Metadata> {
+  const params = await props.params;
   const config = await safeGetPublished(params.artist)
   const page = config?.pages?.find((p) => p.slug === params.page && !p.isHome)
   const title =
@@ -51,7 +52,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   }
 }
 
-export default async function ArtistSubPage({ params }: Props) {
+export default async function ArtistSubPage(props: Props) {
+  const params = await props.params;
   const config = await safeGetPublished(params.artist)
   if (!config) notFound()
 
