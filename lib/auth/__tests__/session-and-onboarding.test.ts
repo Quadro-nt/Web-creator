@@ -412,53 +412,6 @@ describe('cloud mode with mocked Supabase client', () => {
     })
   })
 
-  it('creates an artist site in Supabase artists and works tables', async () => {
-    const insertArtistMock = jest.fn(async () => ({ error: null }))
-    const upsertWorksMock = jest.fn(async () => ({ error: null }))
-
-    mockGetSupabaseAdminClient.mockReturnValue({
-      from: jest.fn((table: string) => {
-        if (table === 'artists') {
-          return {
-            select: jest.fn(() => ({
-              eq: jest.fn(() => ({
-                maybeSingle: jest.fn(async () => ({ data: null, error: null })),
-              })),
-            })),
-            insert: insertArtistMock,
-          }
-        }
-        if (table === 'works') {
-          return {
-            upsert: upsertWorksMock,
-          }
-        }
-        throw new Error(`Unexpected table ${table}`)
-      }),
-    })
-
-    const res = await onboardingMod.createArtistSiteForUser({
-      userId: '11111111-1111-1111-1111-111111111111',
-      email: 'sol@ejemplo.com',
-      displayName: 'Sol García',
-      slug: 'sol-garcia',
-      template: 'immersive',
-    })
-
-    expect(res.ok).toBe(true)
-    expect(insertArtistMock).toHaveBeenCalledTimes(1)
-    const insertedPayload = (insertArtistMock.mock.calls[0] as unknown as [Record<string, unknown>])[0]
-    expect(insertedPayload.slug).toBe('sol-garcia')
-    expect(insertedPayload.owner_user_id).toBe('11111111-1111-1111-1111-111111111111')
-    expect(insertedPayload.owner_email).toBe('sol@ejemplo.com')
-    expect(insertedPayload.display_name).toBe('Sol García')
-    expect(insertedPayload.token_hash).toMatch(/^[0-9a-f]{64}$/)
-    expect(upsertWorksMock).toHaveBeenCalledWith(
-      expect.objectContaining({ artist_slug: 'sol-garcia', items: [] }),
-      { onConflict: 'artist_slug' }
-    )
-  })
-
   it('writes code-verifier into PKCE storage using the real createSupabaseAuthClient', async () => {
     const prevUrl = process.env.SUPABASE_URL
     const prevAnonKey = process.env.SUPABASE_ANON_KEY

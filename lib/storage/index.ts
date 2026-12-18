@@ -1,7 +1,7 @@
 import type { SiteConfig } from '../schemas/site-config.schema'
-import { getStorageBackend } from '../cloud/supabase-client'
+import { getStorageBackend } from '../db/backend'
 import { createFileAdapter } from './file-adapter'
-import { createSupabaseStorageAdapter } from './supabase-adapter'
+import { createPostgresStorageAdapter } from './postgres-adapter'
 
 export type { SiteConfig }
 
@@ -13,11 +13,11 @@ export interface StorageAdapter {
   publish(slug: string): Promise<void>
 }
 
-export { createFileAdapter, createSupabaseStorageAdapter }
+export { createFileAdapter, createPostgresStorageAdapter }
 
-/** Returns the active StorageAdapter based on STORAGE_BACKEND ('cloud' or 'file'). */
+/** Returns the active StorageAdapter based on STORAGE_BACKEND ('postgres' or 'file'). */
 export function getStorageAdapter(): StorageAdapter {
-  return getStorageBackend() === 'cloud'
-    ? createSupabaseStorageAdapter()
+  return getStorageBackend() === 'postgres'
+    ? createPostgresStorageAdapter()
     : createFileAdapter()
 }

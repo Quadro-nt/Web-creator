@@ -2,7 +2,8 @@ import { mkdir, readFile, writeFile } from 'fs/promises'
 import path from 'path'
 import { z } from 'zod'
 import { isSafeArtistSlug } from '@/lib/auth/verify-api-request'
-import { getStorageBackend, getSupabaseAdminClient } from '@/lib/cloud/supabase-client'
+import { getStorageBackend } from '@/lib/db/backend'
+import { getDb, isUniqueViolation } from '@/lib/db/postgres'
 
 export const MAX_SUBSCRIBERS_PER_ARTIST = 5000
 export const NEWSLETTER_RATE_LIMIT_MAX = 10
@@ -67,21 +68,14 @@ export async function listSubscribers(
     throw new Error('Slug de artista inválido')
   }
 
-  if (!baseDir && getStorageBackend() === 'cloud') {
-    const supabase = getSupabaseAdminClient()
-    const { data, error } = await supabase
-      .from('newsletter_subscribers')
-      .select('email, created_at')
-      .eq('artist_slug', artistSlug)
-      .order('created_at', { ascending: true })
-
-    if (error) {
-      throw new Error(error.message)
-    }
-
-    return (data ?? []).map((row: { email: unknown; created_at: unknown }) => ({
+  if (!baseDir && getStorageBackend() === 'postgres') {
+    const { rows } = await getDb().query<{ email: string; created_at: Date }>(
+      'SELECT email, created_at FROM newsletter_subscribers WHERE artist_slug = $1 ORDER BY created_at ASC, id ASC',
+      [artistSlug]
+    )
+    return rows.map((row) => ({
       email: String(row.email),
-      createdAt: String(row.created_at),
+      createdAt: new Date(row.created_at).toISOString(),
     }))
   }
 
@@ -121,7 +115,7 @@ export async function addSubscriber(
   }
   const normalized = parsedEmail.data.toLowerCase()
 
-  if (!baseDir && getStorageBackend() === 'cloud') {
+  if (!baseDir && getStorageBackend() === 'postgres') {
     const existing = await listSubscribers(artistSlug)
 
     if (existing.some((s) => s.email.toLowerCase() === normalized)) {
@@ -132,16 +126,16 @@ export async function addSubscriber(
       throw new Error('Se alcanzó el límite máximo de suscriptores para este artista')
     }
 
-    const supabase = getSupabaseAdminClient()
-    const { error } = await supabase
-      .from('newsletter_subscribers')
-      .insert({ artist_slug: artistSlug, email: normalized })
-
-    if (error) {
-      if ('code' in error && error.code === '23505') {
+    try {
+      await getDb().query(
+        'INSERT INTO newsletter_subscribers (artist_slug, email) VALUES ($1, $2)',
+        [artistSlug, normalized]
+      )
+    } catch (err) {
+      if (isUniqueViolation(err)) {
         return { alreadySubscribed: true, total: existing.length }
       }
-      throw new Error(error.message)
+      throw err
     }
 
     return { alreadySubscribed: false, total: existing.length + 1 }

@@ -4,7 +4,8 @@ import path from 'path'
 import { validateNewArtistSlug, normalizeArtistSlug } from '../auth/reserved-slugs'
 import { readLocalAuthUsers, writeLocalAuthUsers, type LocalArtistEntry } from '../auth/session'
 import { hashTokenSha256 } from '../auth/token-validator'
-import { getStorageBackend, getSupabaseAdminClient } from '../cloud/supabase-client'
+import { getStorageBackend } from '../db/backend'
+import { getDb, isUniqueViolation, withTransaction } from '../db/postgres'
 import { SiteConfigSchema, type SiteConfig } from '../schemas/site-config.schema'
 
 export type TemplateChoice = 'minimal-gallery' | 'editorial' | 'immersive'
@@ -76,7 +77,7 @@ function getArtistsBaseDir(baseDir?: string): string {
 }
 
 function isCloudMode(baseDir?: string): boolean {
-  return !baseDir && getStorageBackend() === 'cloud'
+  return !baseDir && getStorageBackend() === 'postgres'
 }
 
 async function readOptionalJson(filePath: string): Promise<Record<string, unknown> | null> {
@@ -87,6 +88,26 @@ async function readOptionalJson(filePath: string): Promise<Record<string, unknow
   } catch {
     return null
   }
+}
+
+type ArtistRow = {
+  slug: string
+  display_name: string | null
+  updated_at: Date | string | null
+  config_published: Record<string, unknown> | null
+  config_draft: Record<string, unknown> | null
+}
+
+const ARTIST_SUMMARY_COLUMNS = 'slug, display_name, updated_at, config_published, config_draft'
+
+function summaryFromRow(row: ArtistRow): ArtistSummary {
+  return buildArtistSummary({
+    slug: row.slug,
+    displayName: row.display_name ?? null,
+    updatedAt: row.updated_at ? new Date(row.updated_at).toISOString() : new Date(0).toISOString(),
+    published: row.config_published ?? null,
+    draft: row.config_draft ?? null,
+  })
 }
 
 function computeSiteStatus(
@@ -218,31 +239,11 @@ export async function getArtistsByUserId(
   if (!userId) return []
 
   if (isCloudMode(baseDir)) {
-    const supabase = getSupabaseAdminClient()
-    const { data, error } = await supabase
-      .from('artists')
-      .select('slug, display_name, updated_at, config_published, config_draft')
-      .eq('owner_user_id', userId)
-      .order('updated_at', { ascending: false })
-
-    if (error || !Array.isArray(data)) return []
-
-    return data.map((row) => {
-      const rec = row as {
-        slug: string
-        display_name?: string | null
-        updated_at?: string | null
-        config_published?: Record<string, unknown> | null
-        config_draft?: Record<string, unknown> | null
-      }
-      return buildArtistSummary({
-        slug: rec.slug,
-        displayName: rec.display_name ?? null,
-        updatedAt: rec.updated_at ?? new Date(0).toISOString(),
-        published: rec.config_published ?? null,
-        draft: rec.config_draft ?? null,
-      })
-    })
+    const { rows } = await getDb().query<ArtistRow>(
+      `SELECT ${ARTIST_SUMMARY_COLUMNS} FROM artists WHERE owner_user_id = $1 ORDER BY updated_at DESC`,
+      [userId]
+    )
+    return rows.map(summaryFromRow)
   }
 
   const users = await readLocalAuthUsers(baseDir)
@@ -291,29 +292,11 @@ export async function getArtistBySlugAndUserId(
   if (!userId || !slug || !SAFE_SLUG_RE.test(slug)) return null
 
   if (isCloudMode(baseDir)) {
-    const supabase = getSupabaseAdminClient()
-    const { data, error } = await supabase
-      .from('artists')
-      .select('slug, display_name, updated_at, config_published, config_draft')
-      .eq('slug', slug)
-      .eq('owner_user_id', userId)
-      .maybeSingle()
-
-    if (error || !data) return null
-    const rec = data as {
-      slug: string
-      display_name?: string | null
-      updated_at?: string | null
-      config_published?: Record<string, unknown> | null
-      config_draft?: Record<string, unknown> | null
-    }
-    return buildArtistSummary({
-      slug: rec.slug,
-      displayName: rec.display_name ?? null,
-      updatedAt: rec.updated_at ?? new Date(0).toISOString(),
-      published: rec.config_published ?? null,
-      draft: rec.config_draft ?? null,
-    })
+    const { rows } = await getDb().query<ArtistRow>(
+      `SELECT ${ARTIST_SUMMARY_COLUMNS} FROM artists WHERE slug = $1 AND owner_user_id = $2`,
+      [slug, userId]
+    )
+    return rows[0] ? summaryFromRow(rows[0]) : null
   }
 
   const all = await getArtistsByUserId(userId, baseDir)
@@ -354,14 +337,11 @@ export async function isSlugAvailable(
   const { slug } = validation
 
   if (isCloudMode(baseDir)) {
-    const supabase = getSupabaseAdminClient()
-    const { data, error } = await supabase
-      .from('artists')
-      .select('slug')
-      .eq('slug', slug)
-      .maybeSingle()
-
-    if (error) {
+    let taken: boolean
+    try {
+      const { rows } = await getDb().query('SELECT 1 FROM artists WHERE slug = $1', [slug])
+      taken = rows.length > 0
+    } catch {
       return {
         available: false,
         normalizedSlug: slug,
@@ -369,7 +349,7 @@ export async function isSlugAvailable(
       }
     }
 
-    if (data) {
+    if (taken) {
       return {
         available: false,
         normalizedSlug: slug,
@@ -436,35 +416,26 @@ export async function createArtistSiteForUser(
   const now = new Date().toISOString()
 
   if (isCloudMode(baseDir)) {
-    const supabase = getSupabaseAdminClient()
     const tokenHash = hashTokenSha256(randomBytes(24).toString('hex'))
-
-    const { error: insertError } = await supabase.from('artists').insert({
-      slug,
-      token_hash: tokenHash,
-      owner_user_id: params.userId,
-      owner_email: params.email,
-      display_name: cleanDisplayName,
-      config_published: config,
-      config_draft: null,
-      updated_at: now,
-    })
-
-    if (insertError) {
-      const status = insertError.code === '23505' ? 409 : 400
-      return {
-        ok: false,
-        status,
-        error: status === 409 ? 'Este subdominio ya está en uso.' : insertError.message,
+    try {
+      await withTransaction(async (tx) => {
+        await tx.query(
+          `INSERT INTO artists
+             (slug, token_hash, owner_user_id, owner_email, display_name, config_published, config_draft, updated_at)
+           VALUES ($1, $2, $3, $4, $5, $6, NULL, $7)`,
+          [slug, tokenHash, params.userId, params.email, cleanDisplayName, JSON.stringify(config), now]
+        )
+        await tx.query(
+          `INSERT INTO works (artist_slug, items, updated_at) VALUES ($1, '[]'::jsonb, $2)
+           ON CONFLICT (artist_slug) DO NOTHING`,
+          [slug, now]
+        )
+      })
+    } catch (err) {
+      if (isUniqueViolation(err)) {
+        return { ok: false, status: 409, error: 'Este subdominio ya está en uso.' }
       }
-    }
-
-    const { error: worksError } = await supabase
-      .from('works')
-      .upsert({ artist_slug: slug, items: [], updated_at: now }, { onConflict: 'artist_slug' })
-
-    if (worksError) {
-      return { ok: false, status: 400, error: worksError.message }
+      throw err
     }
 
     return { ok: true, slug, config }
@@ -540,16 +511,10 @@ export async function deleteArtistSiteForUser(
   }
 
   if (isCloudMode(baseDir)) {
-    const supabase = getSupabaseAdminClient()
-    const { error } = await supabase
-      .from('artists')
-      .delete()
-      .eq('slug', params.slug)
-      .eq('owner_user_id', params.userId)
-
-    if (error) {
-      return { ok: false, status: 400, error: error.message }
-    }
+    await getDb().query('DELETE FROM artists WHERE slug = $1 AND owner_user_id = $2', [
+      params.slug,
+      params.userId,
+    ])
     return { ok: true }
   }
 

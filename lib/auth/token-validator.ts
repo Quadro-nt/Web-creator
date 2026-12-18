@@ -1,7 +1,8 @@
 import { createHash, timingSafeEqual } from 'crypto'
 import { readFile, readdir } from 'fs/promises'
 import path from 'path'
-import { getStorageBackend, getSupabaseAdminClient } from '../cloud/supabase-client'
+import { getStorageBackend } from '../db/backend'
+import { getDb } from '../db/postgres'
 import { isSafeArtistSlug } from './verify-api-request'
 
 const SHA256_HEX_RE = /^[0-9a-f]{64}$/i
@@ -49,20 +50,15 @@ function findMatchingSlugFromPairs(
   return matchedSlug
 }
 
-async function validateCloudTokenFromSupabase(incomingDigest: Buffer): Promise<string | null> {
+async function validateCloudTokenFromDb(incomingDigest: Buffer): Promise<string | null> {
   try {
-    const supabase = getSupabaseAdminClient()
-    const { data, error } = await supabase.from('artists').select('slug, token_hash')
-    if (error || !Array.isArray(data)) {
-      return null
-    }
-    const pairs: Array<[string, unknown]> = []
-    for (const row of data) {
-      if (row && typeof row === 'object' && typeof row.slug === 'string') {
-        pairs.push([row.slug, (row as { token_hash?: unknown }).token_hash])
-      }
-    }
-    return findMatchingSlugFromPairs(incomingDigest, pairs)
+    const { rows } = await getDb().query<{ slug: string; token_hash: string }>(
+      'SELECT slug, token_hash FROM artists'
+    )
+    return findMatchingSlugFromPairs(
+      incomingDigest,
+      rows.map((row): [string, unknown] => [row.slug, row.token_hash])
+    )
   } catch {
     return null
   }
@@ -126,8 +122,8 @@ export async function validateEditorToken(
   if (!token || token.trim().length === 0) return null
   const incomingDigest = sha256Digest(token.trim())
 
-  if (!baseDir && getStorageBackend() === 'cloud') {
-    const dbMatch = await validateCloudTokenFromSupabase(incomingDigest)
+  if (!baseDir && getStorageBackend() === 'postgres') {
+    const dbMatch = await validateCloudTokenFromDb(incomingDigest)
     if (dbMatch !== null) {
       return dbMatch
     }
