@@ -210,7 +210,7 @@ describe('POST /api/auth/sso-exchange', () => {
       })
     )
 
-    expect(mockExchange).toHaveBeenCalledWith({ accessToken: 'hub-handoff-token' })
+    expect(mockExchange).toHaveBeenCalledWith({ accessToken: 'hub-handoff-token' }) // squad:allow-secret
     expect(res.status).toBe(200)
     const json = (await res.json()) as {
       ok: boolean
