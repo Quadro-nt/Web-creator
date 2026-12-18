@@ -1,10 +1,15 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
+import { isAiEnabled } from '@/lib/ai/feature-flag'
+
+const AI_ENABLED = isAiEnabled()
 
 export const metadata: Metadata = {
   title: 'Quadro Sites — Crea tu portafolio de artista',
   description:
-    'Crea tu sitio web y catálogo de obras con editor visual, asistente de IA y venta directa por WhatsApp en tu propio subdominio .quadro-nt.com.',
+    AI_ENABLED
+      ? 'Crea tu sitio web y catálogo de obras con editor visual, asistente de IA y venta directa por WhatsApp en tu propio subdominio .quadro-nt.com.'
+      : 'Crea tu sitio web y catálogo de obras con editor visual y venta directa por WhatsApp en tu propio subdominio .quadro-nt.com.',
 }
 
 interface StepItem {
@@ -33,9 +38,12 @@ const STEPS: StepItem[] = [
   },
   {
     number: '02',
-    title: 'Personaliza tu galería, sube tus obras y usa el asistente IA.',
-    description:
-      'Organiza tus piezas por serie, ajusta tipografía y paleta desde el editor visual y redacta textos curatoriales o biografías con apoyo de IA.',
+    title: AI_ENABLED
+      ? 'Personaliza tu galería, sube tus obras y usa el asistente IA.'
+      : 'Personaliza tu galería y sube tus obras.',
+    description: AI_ENABLED
+      ? 'Organiza tus piezas por serie, ajusta tipografía y paleta desde el editor visual y redacta textos curatoriales o biografías con apoyo de IA.'
+      : 'Organiza tus piezas por serie y ajusta tipografía y paleta desde el editor visual.',
   },
   {
     number: '03',
@@ -217,8 +225,9 @@ export default function HomePage() {
 
               <p className="mt-6 max-w-xl text-base leading-relaxed text-[#5C574F] sm:text-lg">
                 Crea tu web y catálogo de obras en minutos con un editor visual
-                pensado para artistas, asistente de IA para tus textos
-                curatoriales y venta directa por WhatsApp desde tu propio
+                pensado para artistas,{' '}
+                {AI_ENABLED ? 'asistente de IA para tus textos curatoriales y ' : ''}
+                venta directa por WhatsApp desde tu propio
                 subdominio{' '}
                 <span className="font-medium text-[#161616]">
                   tu-nombre.quadro-nt.com
@@ -246,10 +255,17 @@ export default function HomePage() {
                   <p className="font-serif text-lg text-[#161616]">3 estilos</p>
                   <p className="mt-0.5">Plantillas curadas</p>
                 </div>
-                <div>
-                  <p className="font-serif text-lg text-[#161616]">Con IA</p>
-                  <p className="mt-0.5">Textos de obra y bio</p>
-                </div>
+                {AI_ENABLED ? (
+                  <div>
+                    <p className="font-serif text-lg text-[#161616]">Con IA</p>
+                    <p className="mt-0.5">Textos de obra y bio</p>
+                  </div>
+                ) : (
+                  <div>
+                    <p className="font-serif text-lg text-[#161616]">Tu dominio</p>
+                    <p className="mt-0.5">tu-nombre.quadro-nt.com</p>
+                  </div>
+                )}
                 <div>
                   <p className="font-serif text-lg text-[#161616]">Sin comisiones</p>
                   <p className="mt-0.5">Directo a WhatsApp</p>
@@ -291,14 +307,16 @@ export default function HomePage() {
                           Tipografía, portada y catálogo
                         </p>
                       </div>
-                      <div className="rounded-lg border border-[#E6E1DA] bg-[#FFFFFF] px-3 py-2">
-                        <p className="text-xs font-medium text-[#161616]">
-                          Asistente curatorial IA
-                        </p>
-                        <p className="mt-0.5 text-[11px] text-[#5C574F]">
-                          Descripción y ficha técnica
-                        </p>
-                      </div>
+                      {AI_ENABLED && (
+                        <div className="rounded-lg border border-[#E6E1DA] bg-[#FFFFFF] px-3 py-2">
+                          <p className="text-xs font-medium text-[#161616]">
+                            Asistente curatorial IA
+                          </p>
+                          <p className="mt-0.5 text-[11px] text-[#5C574F]">
+                            Descripción y ficha técnica
+                          </p>
+                        </div>
+                      )}
                       <div className="rounded-lg border border-[#9A5220]/30 bg-[#9A5220]/5 px-3 py-2">
                         <p className="text-xs font-medium text-[#9A5220]">
                           Consulta por WhatsApp

@@ -33,6 +33,7 @@ import WorksManager from '@/components/editor/WorksManager'
 import MediaLibrary from '@/components/editor/MediaLibrary'
 import MediaPickerModal from '@/components/editor/MediaPickerModal'
 import AIRequestPanel from '@/components/editor/AIRequestPanel'
+import { isAiEnabled } from '@/lib/ai/feature-flag'
 import SectionInspector from '@/components/editor/SectionInspector'
 import CanvasSectionWrapper from '@/components/editor/CanvasSectionWrapper'
 import CanvasDropZone from '@/components/editor/CanvasDropZone'
@@ -519,20 +520,22 @@ export default function EditorClient({
   const visibleSections = (effectiveActivePage?.sections ?? []).filter((s) => s.visible)
   const isDraggingPalette = activeDragLabel !== null && quickInsertIndex === null
 
+  const VISIBLE_LEFT_TABS = isAiEnabled() ? LEFT_TABS : LEFT_TABS.filter((tab) => tab.key !== 'ai')
+
   const handleTabKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>, index: number) => {
     let nextIndex: number | null = null
     if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
-      nextIndex = (index + 1) % LEFT_TABS.length
+      nextIndex = (index + 1) % VISIBLE_LEFT_TABS.length
     } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
-      nextIndex = (index - 1 + LEFT_TABS.length) % LEFT_TABS.length
+      nextIndex = (index - 1 + VISIBLE_LEFT_TABS.length) % VISIBLE_LEFT_TABS.length
     } else if (e.key === 'Home') {
       nextIndex = 0
     } else if (e.key === 'End') {
-      nextIndex = LEFT_TABS.length - 1
+      nextIndex = VISIBLE_LEFT_TABS.length - 1
     }
     if (nextIndex !== null) {
       e.preventDefault()
-      const nextKey = LEFT_TABS[nextIndex].key
+      const nextKey = VISIBLE_LEFT_TABS[nextIndex].key
       setLeftTab(nextKey)
       tabRefs.current[nextKey]?.focus()
     }
@@ -674,16 +677,18 @@ export default function EditorClient({
                 Descartar borrador
               </button>
             ))}
-          <button
-            type="button"
-            onClick={() => {
-              setLeftTab('ai')
-              setMobileTab('panel')
-            }}
-            style={studioSecondaryBtn}
-          >
-            Pídeselo a la IA
-          </button>
+          {isAiEnabled() && (
+            <button
+              type="button"
+              onClick={() => {
+                setLeftTab('ai')
+                setMobileTab('panel')
+              }}
+              style={studioSecondaryBtn}
+            >
+              Pídeselo a la IA
+            </button>
+          )}
           <button
             type="button"
             onClick={() => void handleSaveDraft()}
@@ -783,7 +788,7 @@ export default function EditorClient({
                 zIndex: 20,
               }}
             >
-              {LEFT_TABS.map((tab, index) => {
+              {VISIBLE_LEFT_TABS.map((tab, index) => {
                 const active = leftTab === tab.key
                 return (
                   <button
@@ -863,7 +868,7 @@ export default function EditorClient({
                 <MediaLibrary artistSlug={artistSlug} editorToken={editorToken} />
               )}
 
-              {leftTab === 'ai' && (
+              {isAiEnabled() && leftTab === 'ai' && (
                 <AIRequestPanel
                   currentConfig={config}
                   artistSlug={artistSlug}
