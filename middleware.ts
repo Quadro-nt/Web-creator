@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
 
-const APP_SUBDOMAINS = new Set(['www', 'app', 'sites'])
+const APP_SUBDOMAINS = new Set(['www', 'app', 'sites', 'crea'])
 
 function rewriteSubdomain(request: NextRequest, subdomain: string): NextResponse {
   if (APP_SUBDOMAINS.has(subdomain.toLowerCase())) {

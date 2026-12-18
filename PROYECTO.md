@@ -72,7 +72,7 @@ STORAGE_BACKEND          # 'file' (default, dev/tests) | 'postgres' (producción
 DATABASE_URL             # conexión a Postgres (con STORAGE_BACKEND=postgres)
 UPLOADS_DIR              # carpeta de imágenes subidas (volumen en producción)
 SESSION_SECRET           # secreto de las cookies de sesión (obligatorio con postgres)
-APP_BASE_URL             # URL pública para los enlaces de los correos (ej: https://sites.quadro-nt.com)
+APP_BASE_URL             # URL pública para los enlaces de los correos (ej: https://crea.quadro-nt.com)
 SMTP_HOST / SMTP_PORT / SMTP_EHLO_NAME / MAIL_FROM  # correo saliente
 QUADRO_COMMERCIAL_SSO_SECRET  # secreto HS256 compartido con la tienda para el pase SSO
 QUADRO_SSO_AUDIENCE      # audiencia esperada del pase SSO (default: sites)
