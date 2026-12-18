@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { mailErrorResponse } from '@/lib/mail/mail-error-response'
 import { z } from 'zod'
 import {
   ACCESS_COOKIE,
@@ -37,7 +38,12 @@ export async function POST(request: Request) {
 
   const { email, password, template } = parsed.data
 
-  const result = await signUpWithEmail({ email, password })
+  let result: Awaited<ReturnType<typeof signUpWithEmail>>
+  try {
+    result = await signUpWithEmail({ email, password })
+  } catch (err) {
+    return mailErrorResponse(err)
+  }
   if (!result.ok) {
     const isDuplicate = /ya existe|already registered|already exists/i.test(result.error)
     return NextResponse.json({ error: result.error }, { status: isDuplicate ? 409 : 400 })

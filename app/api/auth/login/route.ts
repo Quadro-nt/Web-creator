@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { mailErrorResponse } from '@/lib/mail/mail-error-response'
 import { z } from 'zod'
 import {
   ACCESS_COOKIE,
@@ -32,7 +33,12 @@ export async function POST(request: Request) {
     )
   }
 
-  const result = await signInWithEmail(parsed.data)
+  let result: Awaited<ReturnType<typeof signInWithEmail>>
+  try {
+    result = await signInWithEmail(parsed.data)
+  } catch (err) {
+    return mailErrorResponse(err)
+  }
   if (!result.ok) {
     return NextResponse.json({ error: result.error }, { status: 401 })
   }

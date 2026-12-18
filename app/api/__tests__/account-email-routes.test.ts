@@ -84,6 +84,24 @@ describe('account email routes (postgres)', () => {
     expect(login.status).toBe(200)
   })
 
+  it('answers 503 when the email cannot be sent, and a retry sends it', async () => {
+    setMailSenderForTests(async () => {
+      throw new Error('relay down')
+    })
+    const failed = await signupPost(postJson('/api/auth/signup', { email: 'ana@example.com', password: 'clave-segura-1' }))
+    expect(failed.status).toBe(503)
+    expect(await failed.json()).toEqual({
+      error: 'No pudimos enviar el correo en este momento. Inténtalo de nuevo en unos minutos.',
+    })
+
+    setMailSenderForTests(async (message) => {
+      outbox.push(message)
+    })
+    const retried = await signupPost(postJson('/api/auth/signup', { email: 'ana@example.com', password: 'clave-segura-1' }))
+    expect(retried.status).toBe(200)
+    expect(outbox).toHaveLength(1)
+  })
+
   it('rejects an invalid email in the reset request', async () => {
     const res = await resetRequestPost(postJson('/api/auth/password-reset/request', { email: 'no-es-email' }))
     expect(res.status).toBe(400)

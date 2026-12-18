@@ -68,12 +68,8 @@ export function isAllowedMediaUrl(value: string): boolean {
     return false
   }
 
-  const configuredHosts = [
-    normalizeMediaHost(process.env.NEXT_PUBLIC_SUPABASE_MEDIA_HOST),
-    normalizeMediaHost(process.env.NEXT_PUBLIC_MEDIA_HOST),
-  ].filter((h): h is string => Boolean(h))
-
-  if (configuredHosts.includes(hostname)) {
+  const configuredHost = normalizeMediaHost(process.env.NEXT_PUBLIC_MEDIA_HOST)
+  if (configuredHost && configuredHost === hostname) {
     return true
   }
 

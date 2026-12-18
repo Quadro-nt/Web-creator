@@ -2,16 +2,9 @@ import { afterEach, describe, expect, it } from '@jest/globals'
 import { isAllowedMediaUrl, mediaUrlSchema } from '../site-config.schema'
 
 describe('isAllowedMediaUrl & mediaUrlSchema', () => {
-  const originalSupabaseHost = process.env.NEXT_PUBLIC_SUPABASE_MEDIA_HOST
   const originalMediaHost = process.env.NEXT_PUBLIC_MEDIA_HOST
 
   afterEach(() => {
-    if (originalSupabaseHost === undefined) {
-      delete process.env.NEXT_PUBLIC_SUPABASE_MEDIA_HOST
-    } else {
-      process.env.NEXT_PUBLIC_SUPABASE_MEDIA_HOST = originalSupabaseHost
-    }
-
     if (originalMediaHost === undefined) {
       delete process.env.NEXT_PUBLIC_MEDIA_HOST
     } else {
@@ -77,11 +70,9 @@ describe('isAllowedMediaUrl & mediaUrlSchema', () => {
     expect(mediaUrlSchema.safeParse('http://cdn.quadro-nt.com/obra-1.webp').success).toBe(false)
   })
 
-  it('permite hosts configurados en NEXT_PUBLIC_SUPABASE_MEDIA_HOST o NEXT_PUBLIC_MEDIA_HOST', () => {
-    process.env.NEXT_PUBLIC_SUPABASE_MEDIA_HOST = 'media-proxy.supabase.co'
+  it('permite el host configurado en NEXT_PUBLIC_MEDIA_HOST', () => {
     process.env.NEXT_PUBLIC_MEDIA_HOST = 'assets.quadro-nt.com'
 
-    expect(isAllowedMediaUrl('https://media-proxy.supabase.co/custom/path/123.webp')).toBe(true)
     expect(isAllowedMediaUrl('https://assets.quadro-nt.com/obras/obra-1.jpg')).toBe(true)
   })
 

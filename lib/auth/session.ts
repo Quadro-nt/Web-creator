@@ -1,9 +1,9 @@
 import { createHmac, randomUUID, timingSafeEqual } from 'crypto'
-import { hashPassword, verifyPassword } from './password'
 import { mkdir, readFile, writeFile } from 'fs/promises'
 import path from 'path'
 import { getStorageBackend } from '../db/backend'
 import { authenticateAccount, getSessionVersion, registerAccount } from './accounts'
+import { hashPassword, verifyPassword } from './password'
 
 export const SESSION_SENTINEL_TOKEN = '__session__'
 export const ACCESS_COOKIE = 'qs_access_token'

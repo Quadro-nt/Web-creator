@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { mailErrorResponse } from '@/lib/mail/mail-error-response'
 import { z } from 'zod'
 import { requestPasswordReset } from '@/lib/auth/accounts'
 import { getStorageBackend } from '@/lib/db/backend'
@@ -19,6 +20,10 @@ export async function POST(request: Request) {
       { status: 400 }
     )
   }
-  await requestPasswordReset(parsed.data.email)
+  try {
+    await requestPasswordReset(parsed.data.email)
+  } catch (err) {
+    return mailErrorResponse(err)
+  }
   return NextResponse.json({ ok: true })
 }

@@ -15,8 +15,6 @@ ENV NEXT_TELEMETRY_DISABLED=1 \
 ARG NEXT_PUBLIC_BASE_URL
 ARG NEXT_PUBLIC_WHATSAPP_NUMBER
 ARG NEXT_PUBLIC_AI_ENABLED=false
-ARG NEXT_PUBLIC_SUPABASE_ANON_KEY
-ARG NEXT_PUBLIC_SUPABASE_MEDIA_HOST
 ARG NEXT_PUBLIC_MEDIA_HOST
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
@@ -32,6 +30,8 @@ ENV NODE_ENV=production \
 COPY --from=build --chown=node:node /app/.next/standalone ./
 COPY --from=build --chown=node:node /app/.next/static ./.next/static
 COPY --from=build --chown=node:node /app/public ./public
+# Uploaded images live in a volume mounted here; a new named volume takes this owner.
+RUN mkdir -p /data/uploads && chown node:node /data/uploads
 USER node
 EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \

@@ -23,6 +23,6 @@ docs
 tickets
 *.md
 
-# File-mode runtime data and demo tokens: production uses STORAGE_BACKEND=cloud (Supabase)
+# File-mode runtime data and demo tokens: production uses STORAGE_BACKEND=postgres
 data
 public/uploads

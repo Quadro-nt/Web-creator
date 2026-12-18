@@ -64,6 +64,26 @@ async function issueToken(db: Db, userId: string, purpose: TokenPurpose): Promis
   return token
 }
 
+/**
+ * Issues a token and emails it. If sending fails the token is deleted, so the throttle
+ * does not block a retry, and the error goes up to the route.
+ */
+async function issueAndSend(
+  db: Db,
+  user: { id: string; email: string },
+  purpose: TokenPurpose,
+  send: (email: string, token: string) => Promise<void>
+): Promise<void> {
+  const token = await issueToken(db, user.id, purpose)
+  if (!token) return
+  try {
+    await send(user.email, token)
+  } catch (err) {
+    await db.query('DELETE FROM auth_tokens WHERE token_hash = $1', [hashToken(token)])
+    throw err
+  }
+}
+
 /** Marks a valid, unused, unexpired token as used and returns its user, atomically. */
 async function consumeToken(db: Db, token: string, purpose: TokenPurpose): Promise<string | null> {
   if (!token) return null
@@ -151,8 +171,7 @@ export async function registerAccount(
     user = rows[0]
   }
 
-  const token = await issueToken(db, user.id, 'verify_email')
-  if (token) await sendVerificationEmail(email, token)
+  await issueAndSend(db, user, 'verify_email', sendVerificationEmail)
   return { ok: true, user: toAccountUser(user) }
 }
 
@@ -170,8 +189,7 @@ export async function authenticateAccount(
     return { ok: false, error: 'Email o contraseña incorrectos.' }
   }
   if (!user.email_verified_at) {
-    const token = await issueToken(db, user.id, 'verify_email')
-    if (token) await sendVerificationEmail(user.email, token)
+    await issueAndSend(db, user, 'verify_email', sendVerificationEmail)
     return {
       ok: false,
       error: 'Confirma tu correo para ingresar. Te enviamos el enlace de nuevo; revisa tu bandeja de entrada.',
@@ -197,8 +215,7 @@ export async function requestPasswordReset(email: string): Promise<void> {
   const db = getDb()
   const user = await findUserByEmail(db, email)
   if (!user) return
-  const token = await issueToken(db, user.id, 'reset_password')
-  if (token) await sendPasswordResetEmail(user.email, token)
+  await issueAndSend(db, user, 'reset_password', sendPasswordResetEmail)
 }
 
 /**

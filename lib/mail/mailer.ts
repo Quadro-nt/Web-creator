@@ -9,6 +9,17 @@ export type MailMessage = {
 
 export type MailSender = (message: MailMessage) => Promise<void>
 
+/** An email could not be sent; routes answer 503 with MAIL_DELIVERY_ERROR_MESSAGE. */
+export class MailDeliveryError extends Error {
+  constructor(cause: unknown) {
+    super(`Email delivery failed: ${cause instanceof Error ? cause.message : String(cause)}`)
+    this.name = 'MailDeliveryError'
+  }
+}
+
+export const MAIL_DELIVERY_ERROR_MESSAGE =
+  'No pudimos enviar el correo en este momento. Inténtalo de nuevo en unos minutos.'
+
 let senderOverride: MailSender | null = null
 
 /** Replaces the SMTP sender (tests capture messages; null restores SMTP). */
@@ -22,6 +33,14 @@ export function setMailSenderForTests(sender: MailSender | null): void {
  * an EHLO name from the domain (SMTP_EHLO_NAME), like the server's msmtp.
  */
 export async function sendMail(message: MailMessage): Promise<void> {
+  try {
+    await deliver(message)
+  } catch (err) {
+    throw new MailDeliveryError(err)
+  }
+}
+
+async function deliver(message: MailMessage): Promise<void> {
   if (senderOverride) return senderOverride(message)
 
   const host = process.env.SMTP_HOST?.trim()
