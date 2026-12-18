@@ -3,53 +3,9 @@
  */
 import { describe, it, expect, beforeAll, beforeEach, afterEach, jest } from '@jest/globals'
 
-const mockGetStorageBackend = jest.fn<() => 'file' | 'cloud'>(() => 'cloud')
-const mockGetUser = jest.fn<
-  (token: string) => Promise<{
-    data: {
-      user: {
-        id: string
-        email?: string
-        email_confirmed_at?: string | null
-        confirmed_at?: string | null
-        user_metadata?: { email_verified?: boolean }
-      } | null
-    }
-    error: { message: string } | null
-  }>
->()
+type ExchangeResult = Awaited<ReturnType<typeof import('../sso').exchangeQuadroSsoToken>>
+const mockExchange = jest.fn<(params: { accessToken: string }) => Promise<ExchangeResult>>()
 const mockGetArtistsByUserId = jest.fn<(userId: string) => Promise<Array<{ slug: string }>>>()
-const mockCreateGoogleOAuthRedirect = jest.fn<
-  (params: { redirectTo: string }) => Promise<
-    | { ok: true; url: string; pkceCookies: Array<{ name: string; value: string }> }
-    | { ok: false; error: string }
-  >
->()
-const mockExchangeOAuthCode = jest.fn<
-  (params: { code: string; pkceCookies: Array<{ name: string; value: string }> }) => Promise<
-    | {
-        ok: true
-        user: { id: string; email: string }
-        tokens: { accessToken: string; refreshToken?: string }
-      }
-    | { ok: false; error: string }
-  >
->()
-
-jest.mock('../../cloud/supabase-client', () => {
-  const actual = jest.requireActual<typeof import('../../cloud/supabase-client')>(
-    '../../cloud/supabase-client'
-  )
-  return {
-    ...actual,
-    getStorageBackend: () => mockGetStorageBackend(),
-    createSupabaseAuthClient: () => ({
-      auth: {
-        getUser: (token: string) => mockGetUser(token),
-      },
-    }),
-  }
-})
 
 jest.mock('../../onboarding/artist-onboarding', () => {
   const actual = jest.requireActual<typeof import('../../onboarding/artist-onboarding')>(
@@ -61,37 +17,27 @@ jest.mock('../../onboarding/artist-onboarding', () => {
   }
 })
 
-jest.mock('../session', () => {
-  const actual = jest.requireActual<typeof import('../session')>('../session')
+jest.mock('../sso', () => {
+  const actual = jest.requireActual<typeof import('../sso')>('../sso')
   return {
     ...actual,
-    createGoogleOAuthRedirect: (params: { redirectTo: string }) =>
-      mockCreateGoogleOAuthRedirect(params),
-    exchangeOAuthCode: (params: {
-      code: string
-      pkceCookies: Array<{ name: string; value: string }>
-    }) => mockExchangeOAuthCode(params),
+    exchangeQuadroSsoToken: (params: { accessToken: string }) => mockExchange(params),
   }
 })
 
 let ssoMod: typeof import('../sso')
 let ssoExchangeRoute: typeof import('../../../app/api/auth/sso-exchange/route')
-let oauthGoogleRoute: typeof import('../../../app/api/auth/oauth/google/route')
-let oauthCallbackRoute: typeof import('../../../app/api/auth/callback/route')
 
 const ORIGINAL_ENV = { ...process.env }
 
 beforeAll(async () => {
   ssoMod = await import('../sso')
   ssoExchangeRoute = await import('../../../app/api/auth/sso-exchange/route')
-  oauthGoogleRoute = await import('../../../app/api/auth/oauth/google/route')
-  oauthCallbackRoute = await import('../../../app/api/auth/callback/route')
 })
 
 beforeEach(() => {
   jest.clearAllMocks()
   ssoMod.resetSsoExchangeRateLimit()
-  mockGetStorageBackend.mockReturnValue('cloud')
   mockGetArtistsByUserId.mockResolvedValue([{ slug: 'luna-vega' }])
 })
 
@@ -242,27 +188,29 @@ describe('POST /api/auth/sso-exchange', () => {
     })
   }
 
-  it('returns 200, sets HttpOnly cookies, and redirects existing artist to sanitized next', async () => {
-    mockGetUser.mockResolvedValue({
-      data: {
-        user: {
-          id: 'user-1',
-          email: 'luna@quadro-nt.com',
-          email_confirmed_at: '2026-01-01T00:00:00Z',
-        },
-      },
-      error: null,
+  const invalid: ExchangeResult = {
+    ok: false,
+    status: 401,
+    code: 'invalid_token',
+    error: 'Token inválido o expirado.',
+  }
+
+  it('returns 200, sets an HttpOnly session cookie, and redirects existing artist to sanitized next', async () => {
+    mockExchange.mockResolvedValue({
+      ok: true,
+      user: { id: 'user-1', email: 'luna@quadro-nt.com' },
+      tokens: { accessToken: 'session-token' }, // squad:allow-secret
     })
     mockGetArtistsByUserId.mockResolvedValue([{ slug: 'luna-vega' }])
 
     const res = await ssoExchangeRoute.POST(
       makePostRequest({
-        access_token: 'valid-access-token', // squad:allow-secret
-        refresh_token: 'valid-refresh-token', // squad:allow-secret
+        access_token: 'hub-handoff-token', // squad:allow-secret
         next: '/studio/luna-vega',
       })
     )
 
+    expect(mockExchange).toHaveBeenCalledWith({ accessToken: 'hub-handoff-token' })
     expect(res.status).toBe(200)
     const json = (await res.json()) as {
       ok: boolean
@@ -276,27 +224,22 @@ describe('POST /api/auth/sso-exchange', () => {
     })
 
     const setCookieHeader = res.headers.get('set-cookie') ?? ''
-    expect(setCookieHeader).toContain('qs_access_token=valid-access-token')
-    expect(setCookieHeader).toContain('qs_refresh_token=valid-refresh-token')
+    expect(setCookieHeader).toContain('qs_access_token=session-token')
+    expect(setCookieHeader).not.toContain('qs_refresh_token')
     expect(setCookieHeader.toLowerCase()).toContain('httponly')
   })
 
   it('redirects user with no artists to /onboarding even when next is provided', async () => {
-    mockGetUser.mockResolvedValue({
-      data: {
-        user: {
-          id: 'user-new',
-          email: 'nuevo@quadro-nt.com',
-          user_metadata: { email_verified: true },
-        },
-      },
-      error: null,
+    mockExchange.mockResolvedValue({
+      ok: true,
+      user: { id: 'user-new', email: 'nuevo@quadro-nt.com' },
+      tokens: { accessToken: 'session-token' }, // squad:allow-secret
     })
     mockGetArtistsByUserId.mockResolvedValue([])
 
     const res = await ssoExchangeRoute.POST(
       makePostRequest({
-        access_token: 'valid-access-token', // squad:allow-secret
+        access_token: 'hub-handoff-token', // squad:allow-secret
         next: '/studio/luna-vega',
       })
     )
@@ -311,54 +254,33 @@ describe('POST /api/auth/sso-exchange', () => {
     const badJsonRes = await ssoExchangeRoute.POST(makePostRequest('{not-json'))
     expect(badJsonRes.status).toBe(400)
 
-    const missingTokenRes = await ssoExchangeRoute.POST(makePostRequest({ refresh_token: 'x' }))
+    const missingTokenRes = await ssoExchangeRoute.POST(makePostRequest({ next: '/studio' }))
     expect(missingTokenRes.status).toBe(400)
 
     const emptyTokenRes = await ssoExchangeRoute.POST(makePostRequest({ access_token: '   ' }))
     expect(emptyTokenRes.status).toBe(400)
   })
 
-  it('returns 401 for invalid token and 401 email_not_verified for unverified email', async () => {
-    mockGetUser.mockResolvedValueOnce({
-      data: { user: null },
-      error: { message: 'Invalid JWT' },
-    })
-
-    const invalidRes = await ssoExchangeRoute.POST(
-      makePostRequest({ access_token: 'bad-token' })
-    )
+  it('returns the exchange error status and code, without cookies', async () => {
+    mockExchange.mockResolvedValueOnce(invalid)
+    const invalidRes = await ssoExchangeRoute.POST(makePostRequest({ access_token: 'bad-token' }))
     expect(invalidRes.status).toBe(401)
-    const invalidJson = (await invalidRes.json()) as { ok: boolean; code: string }
-    expect(invalidJson.ok).toBe(false)
-    expect(invalidJson.code).toBe('invalid_token')
+    expect(await invalidRes.json()).toMatchObject({ ok: false, code: 'invalid_token' })
+    expect(invalidRes.headers.get('set-cookie')).toBeNull()
 
-    mockGetUser.mockResolvedValueOnce({
-      data: {
-        user: {
-          id: 'user-unverified',
-          email: 'unverified@quadro-nt.com',
-          email_confirmed_at: null,
-          confirmed_at: null,
-          user_metadata: { email_verified: false },
-        },
-      },
-      error: null,
+    mockExchange.mockResolvedValueOnce({
+      ok: false,
+      status: 503,
+      code: 'sso_not_configured',
+      error: 'El acceso con cuenta Quadro no está disponible en este momento.',
     })
-
-    const unverifiedRes = await ssoExchangeRoute.POST(
-      makePostRequest({ access_token: 'unverified-token' }) // squad:allow-secret
-    )
-    expect(unverifiedRes.status).toBe(401)
-    const unverifiedJson = (await unverifiedRes.json()) as { ok: boolean; code: string }
-    expect(unverifiedJson.ok).toBe(false)
-    expect(unverifiedJson.code).toBe('email_not_verified')
+    const unconfiguredRes = await ssoExchangeRoute.POST(makePostRequest({ access_token: 'tok' }))
+    expect(unconfiguredRes.status).toBe(503)
+    expect(await unconfiguredRes.json()).toMatchObject({ ok: false, code: 'sso_not_configured' })
   })
 
   it('returns 429 rate_limited after 20 attempts from the same IP', async () => {
-    mockGetUser.mockResolvedValue({
-      data: { user: null },
-      error: { message: 'Invalid JWT' },
-    })
+    mockExchange.mockResolvedValue(invalid)
 
     for (let i = 0; i < 20; i += 1) {
       await ssoExchangeRoute.POST(makePostRequest({ access_token: 'tok' }, '203.0.113.77'))
@@ -371,78 +293,5 @@ describe('POST /api/auth/sso-exchange', () => {
     const limitedJson = (await limitedRes.json()) as { ok: boolean; code: string }
     expect(limitedJson.ok).toBe(false)
     expect(limitedJson.code).toBe('rate_limited')
-  })
-})
-
-describe('OAuth Google & Callback safe ?next= handling', () => {
-  it('propagates valid ?next= in oauth/google and strips unsafe ?next=', async () => {
-    mockCreateGoogleOAuthRedirect.mockResolvedValue({
-      ok: true,
-      url: 'https://accounts.google.com/o/oauth2/auth',
-      pkceCookies: [],
-    })
-
-    await oauthGoogleRoute.GET(
-      new Request(
-        'https://sites.quadro-nt.com/api/auth/oauth/google?template=editorial&next=/studio/luna-vega'
-      )
-    )
-    expect(mockCreateGoogleOAuthRedirect).toHaveBeenLastCalledWith({
-      redirectTo:
-        'https://sites.quadro-nt.com/api/auth/callback?template=editorial&next=%2Fstudio%2Fluna-vega',
-    })
-
-    await oauthGoogleRoute.GET(
-      new Request('https://sites.quadro-nt.com/api/auth/oauth/google?next=https://evil.com')
-    )
-    expect(mockCreateGoogleOAuthRedirect).toHaveBeenLastCalledWith({
-      redirectTo: 'https://sites.quadro-nt.com/api/auth/callback',
-    })
-  })
-
-  it('uses sanitized ?next= in callback for existing artists and falls back on unsafe ?next=', async () => {
-    mockExchangeOAuthCode.mockResolvedValue({
-      ok: true,
-      user: { id: 'user-1', email: 'luna@quadro-nt.com' },
-      tokens: { accessToken: 'tok-1', refreshToken: 'ref-1' },
-    })
-    mockGetArtistsByUserId.mockResolvedValue([{ slug: 'luna-vega' }])
-
-    const safeRes = await oauthCallbackRoute.GET(
-      new Request(
-        'https://sites.quadro-nt.com/api/auth/callback?code=abc&next=%2Fstudio%2Fluna-vega'
-      )
-    )
-    expect(safeRes.status).toBe(307)
-    expect(safeRes.headers.get('location')).toBe(
-      'https://sites.quadro-nt.com/studio/luna-vega'
-    )
-
-    const unsafeRes = await oauthCallbackRoute.GET(
-      new Request(
-        'https://sites.quadro-nt.com/api/auth/callback?code=abc&next=//evil.com'
-      )
-    )
-    expect(unsafeRes.status).toBe(307)
-    expect(unsafeRes.headers.get('location')).toBe('https://sites.quadro-nt.com/studio')
-  })
-
-  it('keeps /onboarding for users without artists even when ?next= is passed to callback', async () => {
-    mockExchangeOAuthCode.mockResolvedValue({
-      ok: true,
-      user: { id: 'user-new', email: 'new@quadro-nt.com' },
-      tokens: { accessToken: 'tok-2' },
-    })
-    mockGetArtistsByUserId.mockResolvedValue([])
-
-    const res = await oauthCallbackRoute.GET(
-      new Request(
-        'https://sites.quadro-nt.com/api/auth/callback?code=abc&template=immersive&next=/studio/luna-vega'
-      )
-    )
-    expect(res.status).toBe(307)
-    expect(res.headers.get('location')).toBe(
-      'https://sites.quadro-nt.com/onboarding?template=immersive'
-    )
   })
 })

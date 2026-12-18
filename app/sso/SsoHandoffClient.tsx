@@ -12,7 +12,8 @@ export type SsoHandoffClientProps = {
 
 type HandoffState = 'idle' | 'exchanging' | 'error'
 
-function extractSsoTokens(): { accessToken: string; refreshToken?: string } | null {
+/** Reads the Quadro Hub handoff token, which the shop sends as `#sso_token=` (fragment, kept out of server logs). */
+function extractSsoToken(): string | null {
   if (typeof window === 'undefined') return null
 
   const rawHash = window.location.hash.startsWith('#')
@@ -21,12 +22,7 @@ function extractSsoTokens(): { accessToken: string; refreshToken?: string } | nu
   const hashParams = new URLSearchParams(rawHash)
   const searchParams = new URLSearchParams(window.location.search)
 
-  const accessToken =
-    hashParams.get('access_token')?.trim() || searchParams.get('sso_token')?.trim() || ''
-  if (!accessToken) return null
-
-  const refreshToken = hashParams.get('refresh_token')?.trim() || undefined
-  return { accessToken, refreshToken }
+  return hashParams.get('sso_token')?.trim() || searchParams.get('sso_token')?.trim() || null
 }
 
 /** Client handoff for Quadro SSO tokens via URL hash/query, with Atelier fallback UI. */
@@ -42,28 +38,26 @@ export function SsoHandoffClient({
   const [state, setState] = useState<HandoffState>('idle')
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
 
-  const googleHref = `/api/auth/oauth/google?next=${encodeURIComponent(nextPath)}`
   const loginHref = `/login?next=${encodeURIComponent(nextPath)}`
   const switchSpaceHref = `${hubUrl.replace(/\/+$/, '')}/entrar-como`
 
   useEffect(() => {
     if (exchangedRef.current) return
-    const tokens = extractSsoTokens()
-    if (!tokens) return
+    const token = extractSsoToken()
+    if (!token) return
 
     exchangedRef.current = true
     window.history.replaceState({}, document.title, '/sso')
     setState('exchanging')
     setErrorMessage(null)
 
-    async function exchangeSession(accessToken: string, refreshToken?: string) {
+    async function exchangeSession(accessToken: string) {
       try {
         const response = await fetch('/api/auth/sso-exchange', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             access_token: accessToken,
-            ...(refreshToken ? { refresh_token: refreshToken } : {}),
             next: nextPath,
           }),
         })
@@ -78,7 +72,7 @@ export function SsoHandoffClient({
           setState('error')
           setErrorMessage(
             data.error ||
-              'No pudimos validar tu sesión de Quadro. Continúa con tu cuenta de Google para entrar a tu estudio.'
+              'No pudimos validar tu sesión de Quadro. Ingresa con tu correo para entrar a tu estudio.'
           )
           return
         }
@@ -88,12 +82,12 @@ export function SsoHandoffClient({
       } catch {
         setState('error')
         setErrorMessage(
-          'No pudimos conectarnos para validar tu sesión de Quadro. Intenta continuar con Google.'
+          'No pudimos conectarnos para validar tu sesión de Quadro. Intenta ingresar con tu correo.'
         )
       }
     }
 
-    void exchangeSession(tokens.accessToken, tokens.refreshToken)
+    void exchangeSession(token)
   }, [nextPath])
 
   return (
@@ -131,16 +125,9 @@ export function SsoHandoffClient({
       )}
 
       <div className="space-y-3">
-        <a
-          href={googleHref}
-          className="flex w-full items-center justify-center rounded-xl bg-[#161616] px-4 py-2.5 text-sm font-medium text-[#FAF8F5] transition hover:bg-[#9A5220]"
-        >
-          Continuar con cuenta Quadro (Google)
-        </a>
-
         <Link
           href={loginHref}
-          className="flex w-full items-center justify-center rounded-xl border border-[#161616]/20 bg-white px-4 py-2.5 text-sm font-medium text-[#161616] transition hover:border-[#161616]/40 hover:bg-[#161616]/[0.03]"
+          className="flex w-full items-center justify-center rounded-xl bg-[#161616] px-4 py-2.5 text-sm font-medium text-[#FAF8F5] transition hover:bg-[#9A5220]"
         >
           Ingresar con correo
         </Link>

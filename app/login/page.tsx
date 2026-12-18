@@ -32,7 +32,11 @@ function sanitizeLoginNextPath(rawNext: string | undefined): string | undefined 
 /** Server page for artist login, redirecting authenticated users to studio or onboarding. */
 export default async function LoginPage(
   props: {
-    searchParams?: Promise<{ error?: string | string[]; next?: string | string[] }>
+    searchParams?: Promise<{
+      error?: string | string[]
+      notice?: string | string[]
+      next?: string | string[]
+    }>
   }
 ) {
   const searchParams = await props.searchParams;
@@ -45,10 +49,11 @@ export default async function LoginPage(
   }
 
   const initialError = pickQueryParam(searchParams?.error)
+  const initialNotice = pickQueryParam(searchParams?.notice)
 
   return (
     <main className="flex min-h-screen items-center justify-center bg-[#FAF8F5] px-4 py-12 text-[#161616]">
-      <AuthFormCard mode="login" initialError={initialError} initialNext={safeNext} />
+      <AuthFormCard mode="login" initialError={initialError} initialNotice={initialNotice} />
     </main>
   )
 }

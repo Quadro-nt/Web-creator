@@ -53,7 +53,7 @@ describe('SsoHandoffClient & AuthFormCard SSO updates', () => {
     jest.restoreAllMocks()
   })
 
-  it('renders Atelier card with Google CTA, email login, and Qatalog link when no token is present', () => {
+  it('renders Atelier card with email login and Qatalog link, without Google, when no token is present', () => {
     render(
       <SsoHandoffClient
         nextPath="/studio/luna-vega"
@@ -62,13 +62,7 @@ describe('SsoHandoffClient & AuthFormCard SSO updates', () => {
       />
     )
 
-    const googleCta = screen.getByRole('link', {
-      name: /Continuar con cuenta Quadro \(Google\)/i,
-    })
-    expect(googleCta).toHaveAttribute(
-      'href',
-      '/api/auth/oauth/google?next=%2Fstudio%2Fluna-vega'
-    )
+    expect(screen.queryByRole('link', { name: /Google/i })).toBeNull()
 
     const emailLink = screen.getByRole('link', { name: /Ingresar con correo/i })
     expect(emailLink).toHaveAttribute('href', '/login?next=%2Fstudio%2Fluna-vega')
@@ -77,12 +71,8 @@ describe('SsoHandoffClient & AuthFormCard SSO updates', () => {
     expect(qatalogLink).toHaveAttribute('href', 'https://quadro-nt.com/qatalog')
   })
 
-  it('cleans URL hash, exchanges #access_token via /api/auth/sso-exchange, and redirects on success', async () => {
-    window.history.replaceState(
-      {},
-      '',
-      '/sso#access_token=tok_123&refresh_token=ref_456'
-    )
+  it('cleans URL hash, exchanges the Hub #sso_token via /api/auth/sso-exchange, and redirects on success', async () => {
+    window.history.replaceState({}, '', '/sso#sso_token=tok_123')
 
     const replaceStateSpy = jest.spyOn(window.history, 'replaceState')
     const fetchMock = jest
@@ -112,7 +102,6 @@ describe('SsoHandoffClient & AuthFormCard SSO updates', () => {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           access_token: 'tok_123',
-          refresh_token: 'ref_456',
           next: '/studio/luna-vega',
         }),
       })
@@ -120,8 +109,8 @@ describe('SsoHandoffClient & AuthFormCard SSO updates', () => {
     expect(mockRefresh).toHaveBeenCalled()
   })
 
-  it('shows accessible error alert and Google CTA when /api/auth/sso-exchange fails', async () => {
-    window.history.replaceState({}, '', '/sso#access_token=bad_token')
+  it('shows accessible error alert and the email login when /api/auth/sso-exchange fails', async () => {
+    window.history.replaceState({}, '', '/sso#sso_token=bad_token')
 
     const fetchMock = jest
       .fn<typeof fetch>()
@@ -141,32 +130,18 @@ describe('SsoHandoffClient & AuthFormCard SSO updates', () => {
     const alert = await screen.findByRole('alert')
     expect(alert).toHaveTextContent('Token inválido')
 
-    const googleCta = screen.getByRole('link', {
-      name: /Continuar con cuenta Quadro \(Google\)/i,
-    })
-    expect(googleCta).toHaveAttribute('href', '/api/auth/oauth/google?next=%2Fstudio')
+    expect(screen.getByRole('link', { name: /Ingresar con correo/i })).toHaveAttribute(
+      'href',
+      '/login?next=%2Fstudio'
+    )
   })
 
-  it('renders AuthFormCard with legacy_token_deprecated message and propagates initialNext to Google OAuth link', () => {
-    render(
-      <AuthFormCard
-        mode="login"
-        initialError="legacy_token_deprecated"
-        initialNext="/studio/luna-vega"
-      />
-    )
+  it('renders AuthFormCard with the legacy_token_deprecated message and no Google link', () => {
+    render(<AuthFormCard mode="login" initialError="legacy_token_deprecated" />)
 
-    const alert = screen.getByRole('alert')
-    expect(alert).toHaveTextContent(
-      'El acceso con enlace de token fue retirado por seguridad. Inicia sesión con tu cuenta Quadro (Google) para abrir tu estudio.'
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'El acceso con enlace de token fue retirado por seguridad. Inicia sesión con tu cuenta para abrir tu estudio.'
     )
-
-    const googleLink = screen.getByRole('link', {
-      name: /Continuar con Google \(cuenta Quadro\)/i,
-    })
-    expect(googleLink).toHaveAttribute(
-      'href',
-      '/api/auth/oauth/google?next=%2Fstudio%2Fluna-vega'
-    )
+    expect(screen.queryByRole('link', { name: /Google/i })).toBeNull()
   })
 })
