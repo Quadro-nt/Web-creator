@@ -40,6 +40,9 @@ describe('reserved-slugs and validation', () => {
     expect(reservedSlugsMod.isReservedArtistSlug('www')).toBe(true)
     expect(reservedSlugsMod.isReservedArtistSlug('LOGIN')).toBe(true)
     expect(reservedSlugsMod.isReservedArtistSlug('studio')).toBe(true)
+    for (const taken of ['crm', 'os', 'storefront', 'social', 'mockups', 'heritage']) {
+      expect(reservedSlugsMod.isReservedArtistSlug(taken)).toBe(true)
+    }
     expect(reservedSlugsMod.isReservedArtistSlug('clara-mendez')).toBe(false)
   })
 
