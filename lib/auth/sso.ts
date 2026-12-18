@@ -8,7 +8,7 @@ import {
   type SessionUser,
 } from './session'
 
-const DEFAULT_ALLOWED_ORIGINS = ['https://quadro-nt.com', 'https://sites.quadro-nt.com']
+const DEFAULT_ALLOWED_ORIGINS = ['https://quadro-nt.com', 'https://crea.quadro-nt.com']
 const DEV_ALLOWED_ORIGINS = ['http://localhost:3000', 'http://127.0.0.1:3000']
 const VALID_ONBOARDING_TEMPLATES = new Set(['minimal-gallery', 'editorial', 'immersive'])
 const STUDIO_SLUG_PATH_RE = /^\/studio\/[a-z0-9-]+$/

@@ -12,6 +12,7 @@ export const RESERVED_ARTIST_SLUGS = new Set([
   'dashboard',
   'editor',
   'sites',
+  'crea',
   'auth',
   'logout',
   'settings',

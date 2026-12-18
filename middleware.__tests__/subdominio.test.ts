@@ -77,14 +77,16 @@ describe('middleware — subdomain resolution', () => {
     expect(devRes.headers.get('x-middleware-rewrite')).toBeNull()
   })
 
-  it('www.quadro-nt.com, app.quadro-nt.com, and sites.quadro-nt.com (and .localhost equivalents) do not rewrite to /sites/...', () => {
+  it('www, app, sites and crea hosts (and .localhost equivalents) do not rewrite to /sites/...', () => {
     for (const host of [
       'www.quadro-nt.com',
       'app.quadro-nt.com',
       'sites.quadro-nt.com',
+      'crea.quadro-nt.com',
       'www.localhost:3000',
       'app.localhost:3000',
       'sites.localhost:3000',
+      'crea.localhost:3000',
     ]) {
       const res = middleware(makeReq(`http://${host}/`, host))
       expect(res.headers.get('x-middleware-rewrite')).toBeNull()

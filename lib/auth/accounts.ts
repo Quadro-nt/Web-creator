@@ -31,7 +31,7 @@ function hashToken(token: string): string {
   return createHash('sha256').update(token, 'utf8').digest('hex')
 }
 
-/** Public URL of the app (e.g. https://sites.quadro-nt.com), used in email links and redirects. */
+/** Public URL of the app (e.g. https://crea.quadro-nt.com), used in email links and redirects. */
 export function getAppBaseUrl(): string {
   const raw = process.env.APP_BASE_URL?.trim().replace(/\/+$/, '')
   if (!raw) throw new Error('Missing required environment variable: APP_BASE_URL')

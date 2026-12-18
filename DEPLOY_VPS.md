@@ -1,6 +1,6 @@
 # Deploying Quadro Sites on the Quadro VPS
 
-Quadro Sites (the editor at `sites.quadro-nt.com` and every artist site at
+Quadro Sites (the editor at `crea.quadro-nt.com` and every artist site at
 `<slug>.quadro-nt.com`) runs in Docker on the Elástika VPS (161.132.39.102), next
 to the shop (Apache + PHP + MariaDB), StoreFront and the other apps in
 containers. It replaced the earlier Vercel + Supabase plan: data is in its own
@@ -36,11 +36,11 @@ Quadro Sites uses 3600 (check it is still free before the first deploy).
 browser ─https─▶ Cloudflare (proxied) ─https─▶ Apache :443 ─http─▶ 127.0.0.1:3600 (quadro-sites-web-1)
 ```
 
-- `sites.quadro-nt.com`: landing, sign-up, login, studio and editor
+- `crea.quadro-nt.com`: landing, sign-up, login, studio and editor
   (`www` and `app` are treated the same by `middleware.ts`).
 - `<slug>.quadro-nt.com`: an artist's public site; `middleware.ts` rewrites it
   to `/sites/<slug>`, so Apache must keep the original Host (`ProxyPreserveHost On`).
-- **DNS (Cloudflare, account that owns quadro-nt.com):** `A sites → 161.132.39.102`
+- **DNS (Cloudflare, account that owns quadro-nt.com):** `A crea → 161.132.39.102`
   and `A * → 161.132.39.102`, both proxied. Explicit records (crm, os, mockups,
   social, storefront, heritage, arte, links, ftp, ssh, www…) keep winning over
   the wildcard; those names are reserved slugs (`lib/auth/reserved-slugs.ts`)
@@ -48,7 +48,7 @@ browser ─https─▶ Cloudflare (proxied) ─https─▶ Apache :443 ─http�
 - **Apache:** two vhosts, both proxying to 127.0.0.1:3600 with
   `ProxyPreserveHost On` and `X-Forwarded-Proto https`, using the Cloudflare
   Origin CA certificate for `*.quadro-nt.com` (`/etc/ssl/quadro/mockups.crt`):
-  - `quadro-sites.conf`: `ServerName sites.quadro-nt.com`.
+  - `quadro-sites.conf`: `ServerName crea.quadro-nt.com`.
   - `zz-quadro-sites-wildcard.conf`: `ServerAlias *.quadro-nt.com`. Apache picks
     the first vhost that matches a name, in load order, so this file must load
     after every other `*.quadro-nt.com` vhost (hence `zz-`), or it would take
@@ -71,7 +71,7 @@ browser ─https─▶ Cloudflare (proxied) ─https─▶ Apache :443 ─http�
 | `WEB_PORT` | Host port on 127.0.0.1 (3600) |
 | `POSTGRES_PASSWORD` | Postgres password; compose builds `DATABASE_URL` from it |
 | `SESSION_SECRET` | Signs the session cookies (`openssl rand -hex 32`). Changing it logs everyone out |
-| `APP_BASE_URL` | `https://sites.quadro-nt.com`, used in email links and redirects |
+| `APP_BASE_URL` | `https://crea.quadro-nt.com`, used in email links and redirects |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_EHLO_NAME`, `MAIL_FROM` | Outgoing email through the Google Workspace relay: `smtp-relay.gmail.com`, `587`, `quadro-nt.com`, `tech@quadro-nt.com`. No login: the relay authorises the VPS IP, like the server's msmtp |
 | `QUADRO_COMMERCIAL_SSO_SECRET` | HS256 secret shared with the shop for the login handoff (same one StoreFront uses) |
 | `QUADRO_HUB_URL` | Issuer the handoff token must carry (default `https://quadro-nt.com`) |
@@ -91,7 +91,7 @@ Never commit or paste the values.
 - "¿Olvidaste tu contraseña?" (`/recuperar`) emails a reset link (1 h, single
   use). Resetting ends every open session.
 - Login from the shop (Quadro Hub): the shop sends the user to
-  `https://sites.quadro-nt.com/sso#sso_token=<JWT>`, a JWT signed like the one it
+  `https://crea.quadro-nt.com/sso#sso_token=<JWT>`, a JWT signed like the one it
   sends StoreFront but with `aud` = `sites`. The shop side of this handoff does
   not exist yet (it has one for StoreFront: `api/sso/storefront_handoff.php`).
 - Google login is not offered for now.
@@ -105,7 +105,7 @@ a registry.
 # 1. On a machine with the repo, at the commit to deploy
 SHA=$(git rev-parse --short HEAD)
 docker build -t quadro-sites:$SHA \
-  --build-arg NEXT_PUBLIC_BASE_URL=https://sites.quadro-nt.com \
+  --build-arg NEXT_PUBLIC_BASE_URL=https://crea.quadro-nt.com \
   --build-arg NEXT_PUBLIC_WHATSAPP_NUMBER=<number> .
 docker save quadro-sites:$SHA | gzip -1 | ssh <vps> 'docker load'
 
@@ -115,7 +115,7 @@ sed -i "s/^IMAGE=.*/IMAGE=quadro-sites:$SHA/" .env    # note the previous tag fo
 docker compose up -d --no-build --pull never
 docker compose ps                                      # web must reach (healthy)
 docker compose logs web | tail                         # "[db] applied migrations" on schema changes
-curl -s -o /dev/null -w '%{http_code}\n' -H 'Host: sites.quadro-nt.com' http://127.0.0.1:3600/
+curl -s -o /dev/null -w '%{http_code}\n' -H 'Host: crea.quadro-nt.com' http://127.0.0.1:3600/
 ```
 
 ### Roll back

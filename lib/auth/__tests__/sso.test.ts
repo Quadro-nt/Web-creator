@@ -64,7 +64,7 @@ describe('getQuadroSsoConfig', () => {
     const cfg = ssoMod.getQuadroSsoConfig()
     expect(cfg.allowedOrigins).toEqual([
       'https://quadro-nt.com',
-      'https://sites.quadro-nt.com',
+      'https://crea.quadro-nt.com',
       'http://localhost:3000',
       'http://127.0.0.1:3000',
     ])
