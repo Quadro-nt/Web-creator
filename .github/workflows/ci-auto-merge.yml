@@ -118,15 +118,3 @@ jobs:
           PR_NUMBER: ${{ github.event.pull_request.number }}
           EXPECTED_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: node .github/scripts/risk-gate.mjs merge
-
-      - name: Trigger Vercel Deploy Hook (if configured)
-        if: steps.merge.outputs.merged == 'true'
-        env:
-          VERCEL_DEPLOY_HOOK: ${{ secrets.VERCEL_DEPLOY_HOOK }}
-        run: |
-          if [ -n "$VERCEL_DEPLOY_HOOK" ]; then
-            curl -fsSL -X POST "$VERCEL_DEPLOY_HOOK" > /dev/null
-            echo "Vercel Deploy Hook triggered."
-          else
-            echo "VERCEL_DEPLOY_HOOK not set; relying on Vercel Git integration."
-          fi

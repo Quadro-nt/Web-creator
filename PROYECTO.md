@@ -49,17 +49,17 @@ npx playwright test
 
 ## Publicación y despliegue
 
-- Auto-deploy en main: Sí
+- Auto-deploy en main: No (despliegue en Docker sobre VPS Elástika; ver `DEPLOY_VPS.md`)
 - Auto-merge con risk-gate: Sí
-- Preview / CI: Despliegue productivo ligado a `main` (Vercel + GitHub Actions `ci-auto-merge.yml`). Los agentes publican en `squad/<ticket>/integracion` y abren el PR hacia `main` (`gh pr create`).
-  - **Sin zona roja (S, M y L):** cuando `risk-gate` (incluye `escanear-fugas.py`) y `Quality Checks & Tests` (`npm test`, `npm run lint`, `tsc --noEmit`, `npm run build`) pasan en verde, GitHub Actions hace squash-merge automático a `main`, borra la rama y dispara `VERCEL_DEPLOY_HOOK` si está configurado.
-  - **Con zona roja** (`data/artists/*/token.txt`, `supabase/migrations/**`, `middleware.ts`, `lib/auth/**`, `app/api/auth/**`, `hooks/**`, `vercel.json`, `.github/{workflows,scripts}/`, `.squad/`, `.claude/`, `.env*` no-example, pagos/billing) o etiqueta `no-automerge`: `risk-gate` bloquea el auto-merge, etiqueta `needs-human-review` y escala a Lionel.
+- Preview / CI: GitHub Actions `ci-auto-merge.yml`. Los agentes publican en `squad/<ticket>/integracion` y abren el PR hacia `main` (`gh pr create`).
+  - **Sin zona roja (S, M y L):** cuando `risk-gate` (incluye `escanear-fugas.py`) y `Quality Checks & Tests` (`npm test`, `npm run lint`, `tsc --noEmit`, `npm run build`) pasan en verde, GitHub Actions hace squash-merge automático a `main` y borra la rama. El despliegue productivo a `crea.quadro-nt.com` se hace explícitamente en Docker sobre la VPS de Elástika (`/opt/quadro-sites`, ver `DEPLOY_VPS.md`).
+  - **Con zona roja** (`data/artists/*/token.txt`, `supabase/migrations/**`, `middleware.ts`, `lib/auth/**`, `app/api/auth/**`, `hooks/**`, `.github/{workflows,scripts}/`, `.squad/`, `.claude/`, `.env*` no-example, pagos/billing) o etiqueta `no-automerge`: `risk-gate` bloquea el auto-merge, etiqueta `needs-human-review` y escala a Lionel.
 
 ## Zonas que no tocar sin aprobación de Lionel
 
 - `.env*` y `data/artists/*/token.txt` — tokens secretos de acceso al editor
 - `.squad/`, `.claude/`, `hooks/` — configuración del squad
-- Llamadas reales a WhatsApp, Vercel o proveedor de IA en producción
+- Llamadas reales a WhatsApp o proveedor de IA en producción
 
 ## Variables de entorno
 
