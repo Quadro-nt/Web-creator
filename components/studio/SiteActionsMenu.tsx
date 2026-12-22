@@ -33,7 +33,7 @@ export function SiteActionsMenu({ artist, onRequestDelete }: SiteActionsMenuProp
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen((prev) => !prev)}
-        className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#161616]/15 bg-white text-sm font-bold text-[#161616] transition hover:border-[#161616]/35 hover:bg-[#FAF8F5]"
+        className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#E4E4E7] bg-white text-sm font-bold text-[#0E0706] transition hover:border-[#0E0706] hover:bg-[#F9F9F9]"
       >
         ⋯
       </button>
@@ -54,7 +54,7 @@ export function SiteActionsMenu({ artist, onRequestDelete }: SiteActionsMenuProp
               href={`/studio/${artist.slug}`}
               role="menuitem"
               onClick={() => setOpen(false)}
-              className="block px-3.5 py-2 text-xs font-medium text-[#161616] hover:bg-[#FAF8F5]"
+              className="block px-3.5 py-2 text-xs font-medium text-[#0E0706] hover:bg-[#F9F9F9]"
             >
               Editar
             </Link>
@@ -64,7 +64,7 @@ export function SiteActionsMenu({ artist, onRequestDelete }: SiteActionsMenuProp
               rel="noopener noreferrer"
               role="menuitem"
               onClick={() => setOpen(false)}
-              className="block px-3.5 py-2 text-xs font-medium text-[#161616] hover:bg-[#FAF8F5]"
+              className="block px-3.5 py-2 text-xs font-medium text-[#0E0706] hover:bg-[#F9F9F9]"
             >
               Ver sitio público ↗
             </a>

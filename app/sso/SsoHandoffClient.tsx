@@ -91,12 +91,12 @@ export function SsoHandoffClient({
   }, [nextPath])
 
   return (
-    <div className="w-full max-w-md rounded-2xl border border-[#161616]/12 bg-[#FAF8F5] p-7 text-[#161616] shadow-sm sm:p-9">
+    <div className="w-full max-w-md rounded-2xl border border-[#E4E4E7] bg-white p-7 text-[#0E0706] shadow-sm sm:p-9">
       <div className="mb-6">
-        <p className="text-xs font-medium uppercase tracking-[0.22em] text-[#9A5220]">
+        <p className="text-xs font-medium uppercase tracking-[0.22em] text-[#7A4E65]">
           Quadro Sites
         </p>
-        <h1 className="mt-2 font-serif text-3xl font-normal tracking-tight text-[#161616]">
+        <h1 className="mt-2 font-serif text-3xl font-normal tracking-tight text-[#0E0706]">
           {state === 'exchanging' ? 'Abriendo tu estudio' : 'Acceso con cuenta Quadro'}
         </h1>
         <p className="mt-2 text-sm leading-relaxed text-[#161616]/75">
@@ -127,7 +127,7 @@ export function SsoHandoffClient({
       <div className="space-y-3">
         <Link
           href={loginHref}
-          className="flex w-full items-center justify-center rounded-xl bg-[#161616] px-4 py-2.5 text-sm font-medium text-[#FAF8F5] transition hover:bg-[#9A5220]"
+          className="flex w-full items-center justify-center rounded-xl bg-[#0E0706] px-4 py-2.5 text-sm font-medium text-white transition hover:bg-[#2A2422]"
         >
           Ingresar con correo
         </Link>
@@ -137,7 +137,7 @@ export function SsoHandoffClient({
         <a
           href={qatalogUrl}
           rel="noopener noreferrer"
-          className="font-medium text-[#9A5220] underline-offset-4 transition hover:text-[#7E4118] hover:underline"
+          className="font-medium text-[#7A4E65] underline-offset-4 transition hover:text-[#5E3B4D] hover:underline"
         >
           ← Volver a Qatalog
         </a>

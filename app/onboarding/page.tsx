@@ -45,7 +45,7 @@ export default async function OnboardingPage(
   const initialTemplate = parseTemplateParam(searchParams?.template)
 
   return (
-    <main className="min-h-screen bg-[#FAF8F5] px-4 py-10 text-[#161616] sm:py-14">
+    <main className="min-h-screen bg-[#FFFFFF] px-4 py-10 text-[#0E0706] sm:py-14">
       <OnboardingForm
         userEmail={user.email}
         initialTemplate={initialTemplate}

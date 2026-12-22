@@ -52,7 +52,7 @@ export function DeleteSiteModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 px-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#0E0706]/50 px-4 backdrop-blur-sm"
       onClick={(e) => {
         if (e.target === e.currentTarget && !isDeleting) {
           onCancel()
@@ -65,7 +65,7 @@ export function DeleteSiteModal({
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        className="w-full max-w-md rounded-2xl border border-[#161616]/15 bg-[#FAF8F5] p-6 text-[#161616] shadow-xl"
+        className="w-full max-w-md rounded-2xl border border-[#E4E4E7] bg-[#FFFFFF] p-6 text-[#0E0706] shadow-xl"
       >
         <h2 id={titleId} className="font-serif text-xl font-normal text-[#161616]">
           Borrar sitio
@@ -97,7 +97,7 @@ export function DeleteSiteModal({
               htmlFor={inputId}
               className="mb-1.5 block text-xs font-medium text-[#161616]"
             >
-              Para confirmar, escribí el slug exacto (<code>{artist.slug}</code>):
+              Para confirmar, escribe el slug exacto (<code>{artist.slug}</code>):
             </label>
             <input
               ref={inputRef}

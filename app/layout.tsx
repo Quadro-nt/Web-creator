@@ -3,6 +3,7 @@ import type { CSSProperties } from 'react'
 import { DM_Sans, Playfair_Display } from 'next/font/google'
 import { defaultSiteConfig } from '@/lib/schemas/site-config.schema'
 import { cssVarMap } from '@/lib/tokens/css-vars'
+import { MotionProvider, ToastProvider } from '@/components/ui/craft'
 import './globals.css'
 
 const dmSans = DM_Sans({
@@ -38,7 +39,11 @@ export default function RootLayout({
       className={`${dmSans.variable} ${playfairDisplay.variable}`}
       style={vars as CSSProperties}
     >
-      <body>{children}</body>
+      <body>
+        <MotionProvider>
+          <ToastProvider>{children}</ToastProvider>
+        </MotionProvider>
+      </body>
     </html>
   )
 }

@@ -49,7 +49,7 @@ export default async function SsoPage(
   const hubUrl = process.env.QUADRO_HUB_URL?.trim() || 'https://quadro-nt.com'
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[#FAF8F5] px-4 py-12 text-[#161616]">
+    <main className="flex min-h-screen items-center justify-center bg-[#FFFFFF] px-4 py-12 text-[#0E0706]">
       <SsoHandoffClient
         nextPath={safeNext}
         qatalogUrl={qatalogUrl}

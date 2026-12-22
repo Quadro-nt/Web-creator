@@ -47,7 +47,7 @@ export function SiteCard({ artist, onRequestDelete }: SiteCardProps) {
 
       <div className="flex min-w-0 flex-1 flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#9A5220]">
+          <span className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#7A4E65]">
             Más reciente
           </span>
           <SiteStatusBadge status={artist.status} />
@@ -61,7 +61,7 @@ export function SiteCard({ artist, onRequestDelete }: SiteCardProps) {
         <div className="mt-1 flex flex-wrap items-center gap-2.5">
           <Link
             href={`/studio/${artist.slug}`}
-            className="inline-flex items-center rounded-lg bg-[#161616] px-4 py-2 text-xs font-medium text-[#FAF8F5] transition hover:bg-[#9A5220]"
+            className="inline-flex items-center rounded-lg bg-[#0E0706] px-4 py-2 text-xs font-medium text-white transition hover:bg-[#2A2422]"
           >
             Editar →
           </Link>

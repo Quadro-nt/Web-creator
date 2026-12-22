@@ -44,10 +44,10 @@ describe('ThemePanel accessibility contrast card', () => {
     expect(card.textContent).toContain('AAA')
   })
 
-  it('uses Atelier Quadro studio palette and 32px icon button tokens', () => {
-    expect(STUDIO_COLORS.accent).toBe('#9A5220')
-    expect(STUDIO_COLORS.chrome).toBe('#FAF8F5')
-    expect(STUDIO_COLORS.primary).toBe('#161616')
+  it('uses official Quadro Sites external studio palette and 32px icon button tokens', () => {
+    expect(STUDIO_COLORS.accent).toBe('#7A4E65')
+    expect(STUDIO_COLORS.chrome).toBe('#F9F9F9')
+    expect(STUDIO_COLORS.primary).toBe('#0E0706')
     const btnStyle = studioIconBtn(false)
     expect(btnStyle.width).toBe('32px')
     expect(btnStyle.height).toBe('32px')

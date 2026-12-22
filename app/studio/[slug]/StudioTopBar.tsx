@@ -61,9 +61,9 @@ export default function StudioTopBar({
         gap: '0.75rem',
         minHeight: '44px',
         padding: '0.35rem 1rem',
-        backgroundColor: '#161616',
-        color: '#FAF8F5',
-        borderBottom: '1px solid #2B2926',
+        backgroundColor: '#0E0706',
+        color: '#FFFFFF',
+        borderBottom: '1px solid #2A2422',
         fontFamily: 'system-ui, -apple-system, sans-serif',
         boxSizing: 'border-box',
         flexWrap: 'wrap',
@@ -78,7 +78,7 @@ export default function StudioTopBar({
         }
         .studio-topbar a:focus-visible,
         .studio-topbar button:focus-visible {
-          outline: 2px solid #E09153;
+          outline: 2px solid #AF7D96;
           outline-offset: 2px;
         }
         .studio-topbar-action {
@@ -105,7 +105,7 @@ export default function StudioTopBar({
         <Link
           href="/studio"
           style={{
-            color: '#FAF8F5',
+            color: '#FFFFFF',
             textDecoration: 'none',
             fontSize: '0.78rem',
             fontWeight: 700,
@@ -148,7 +148,7 @@ export default function StudioTopBar({
               gap: '0.45rem',
               backgroundColor: '#24211E',
               border: '1px solid #3A3530',
-              color: '#FAF8F5',
+              color: '#FFFFFF',
               borderRadius: '9999px',
               padding: '0.22rem 0.72rem',
               fontSize: '0.74rem',
@@ -164,7 +164,7 @@ export default function StudioTopBar({
                 width: '6px',
                 height: '6px',
                 borderRadius: '9999px',
-                backgroundColor: '#9A5220',
+                backgroundColor: '#AF7D96',
                 flexShrink: 0,
               }}
             />
@@ -225,13 +225,13 @@ export default function StudioTopBar({
                     padding: '0.4rem 0.75rem',
                     fontSize: '0.76rem',
                     fontWeight: 700,
-                    color: '#FAF8F5',
+                    color: '#FFFFFF',
                     display: 'flex',
                     alignItems: 'center',
                     gap: '0.45rem',
                   }}
                 >
-                  <span aria-hidden="true" style={{ color: '#E09153' }}>
+                  <span aria-hidden="true" style={{ color: '#AF7D96' }}>
                     ●
                   </span>
                   <span>{currentLabel} (actual)</span>
@@ -293,7 +293,7 @@ export default function StudioTopBar({
                     padding: '0.42rem 0.75rem',
                     fontSize: '0.76rem',
                     fontWeight: 600,
-                    color: '#E09153',
+                    color: '#DFC8D4',
                     cursor: 'pointer',
                     fontFamily: 'inherit',
                   }}
@@ -312,7 +312,7 @@ export default function StudioTopBar({
           rel="noopener noreferrer"
           className="studio-topbar-action"
           style={{
-            color: '#FAF8F5',
+            color: '#FFFFFF',
             textDecoration: 'none',
             fontSize: '0.76rem',
             fontWeight: 500,
@@ -351,7 +351,7 @@ export default function StudioTopBar({
           rel="noopener noreferrer"
           className="studio-topbar-action"
           style={{
-            color: '#FAF8F5',
+            color: '#FFFFFF',
             textDecoration: 'none',
             fontSize: '0.76rem',
             fontWeight: 500,
@@ -383,7 +383,7 @@ export default function StudioTopBar({
           className="studio-topbar-action"
           style={{
             backgroundColor: '#24211E',
-            color: '#FAF8F5',
+            color: '#FFFFFF',
             border: '1px solid #3A3530',
             borderRadius: '6px',
             padding: '0.28rem 0.68rem',

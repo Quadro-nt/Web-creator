@@ -28,6 +28,49 @@
   outline-offset: 3px;
 }
 
+html {
+  scroll-padding-top: 5.5rem;
+}
+
+@keyframes q-pulse-confirm {
+  0% {
+    box-shadow: 0 0 0 0 rgba(175, 125, 150, 0.55);
+  }
+  70% {
+    box-shadow: 0 0 0 10px rgba(175, 125, 150, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(175, 125, 150, 0);
+  }
+}
+
+.q-pulse-confirm {
+  animation: q-pulse-confirm 0.9s ease-out;
+}
+
+@media (max-width: 640px) {
+  input:not([type='checkbox']):not([type='radio']):not([type='color']):not([type='range']),
+  select,
+  textarea {
+    font-size: 16px;
+  }
+
+  .q-touch-target {
+    min-height: 36px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
 .qs-skip-link {
   position: fixed;
   top: -999px;

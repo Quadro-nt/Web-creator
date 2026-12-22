@@ -206,11 +206,11 @@ export function OnboardingForm({ userEmail, initialTemplate, existingSiteCount =
     <div className="mx-auto w-full max-w-2xl">
       <header className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="text-xs font-medium uppercase tracking-[0.22em] text-[#9A5220]">
+          <p className="text-xs font-medium uppercase tracking-[0.22em] text-[#7A4E65]">
             Quadro Sites
           </p>
-          <p className="mt-1 text-xs text-[#161616]/60">
-            Sesión iniciada como <span className="font-medium text-[#161616]">{userEmail}</span>
+          <p className="mt-1 text-xs text-[#58585F]">
+            Sesión iniciada como <span className="font-medium text-[#0E0706]">{userEmail}</span>
           </p>
         </div>
 
@@ -234,11 +234,11 @@ export function OnboardingForm({ userEmail, initialTemplate, existingSiteCount =
         </div>
       </header>
 
-      <div className="rounded-2xl border border-[#161616]/12 bg-white/85 p-6 shadow-sm backdrop-blur-sm sm:p-9">
-        <h1 className="font-serif text-3xl font-normal tracking-tight text-[#161616]">
+      <div className="rounded-2xl border border-[#E4E4E7] bg-white p-6 shadow-sm sm:p-9">
+        <h1 className="font-serif text-3xl font-normal tracking-tight text-[#0E0706]">
           Configura tu sitio de artista
         </h1>
-        <p className="mt-2 text-sm leading-relaxed text-[#161616]/70">
+        <p className="mt-2 text-sm leading-relaxed text-[#58585F]">
           Elige tu dirección pública y una plantilla base. Podrás personalizar cada detalle luego en el estudio.
         </p>
 
@@ -271,18 +271,18 @@ export function OnboardingForm({ userEmail, initialTemplate, existingSiteCount =
               aria-invalid={displayNameInvalid}
               aria-describedby={displayNameInvalid ? 'onboarding-form-error' : undefined}
               placeholder="Valeria Montes"
-              className="w-full rounded-xl border border-[#161616]/20 bg-[#FAF8F5] px-3.5 py-2.5 text-sm text-[#161616] placeholder:text-[#161616]/40 focus:border-[#9A5220] focus:outline-none focus:ring-2 focus:ring-[#9A5220]/25"
+              className="w-full rounded-xl border border-[#D4D4D8] bg-[#F9F9F9] px-3.5 py-2.5 text-sm text-[#0E0706] placeholder:text-[#71717A] focus:border-[#AF7D96] focus:outline-none focus:ring-2 focus:ring-[#AF7D96]/25"
             />
           </div>
 
           <div>
             <label
               htmlFor="artist-slug"
-              className="mb-1.5 block text-xs font-medium uppercase tracking-[0.12em] text-[#161616]/75"
+              className="mb-1.5 block text-xs font-medium uppercase tracking-[0.12em] text-[#58585F]"
             >
               Dirección de tu web
             </label>
-            <div className="flex items-stretch overflow-hidden rounded-xl border border-[#161616]/20 bg-[#FAF8F5] focus-within:border-[#9A5220] focus-within:ring-2 focus-within:ring-[#9A5220]/25">
+            <div className="flex items-stretch overflow-hidden rounded-xl border border-[#D4D4D8] bg-[#F9F9F9] focus-within:border-[#AF7D96] focus-within:ring-2 focus-within:ring-[#AF7D96]/25">
               <input
                 id="artist-slug"
                 name="slug"
@@ -294,25 +294,39 @@ export function OnboardingForm({ userEmail, initialTemplate, existingSiteCount =
                 aria-invalid={slugInvalid}
                 aria-describedby={slugDescribedBy}
                 placeholder="valeria-montes"
-                className="min-w-0 flex-1 bg-transparent px-3.5 py-2.5 text-sm text-[#161616] placeholder:text-[#161616]/40 focus:outline-none"
+                className="min-w-0 flex-1 bg-transparent px-3.5 py-2.5 text-sm text-[#0E0706] placeholder:text-[#71717A] focus:outline-none"
               />
-              <span className="flex items-center border-l border-[#161616]/12 bg-[#161616]/[0.04] px-3 text-xs font-medium text-[#161616]/65 sm:text-sm">
+              <span className="flex items-center border-l border-[#E4E4E7] bg-[#F4F4F6] px-3 text-xs font-medium text-[#58585F] sm:text-sm">
                 .quadro-nt.com
               </span>
             </div>
 
-            <div id="artist-slug-status" className="mt-1.5 min-h-[1.25rem] text-xs" aria-live="polite">
-              {slugStatus.state === 'checking' && (
-                <span className="text-[#161616]/60">Verificando...</span>
-              )}
-              {slugStatus.state === 'available' && (
-                <span className="font-medium text-emerald-700">Disponible ✓</span>
-              )}
-              {slugStatus.state === 'unavailable' && (
-                <span className="font-medium text-red-700">
-                  No disponible{slugStatus.reason ? ` — ${slugStatus.reason}` : ''}
-                </span>
-              )}
+            <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#E4E4E7] bg-[#F9F9F9] px-3 py-2 text-xs">
+              <span className="truncate font-mono text-[11px] text-[#0E0706]">
+                https://{slug.trim() || 'tu-nombre'}.quadro-nt.com
+              </span>
+              <span id="artist-slug-status" aria-live="polite" className="shrink-0">
+                {slugStatus.state === 'idle' && (
+                  <span className="inline-flex items-center gap-1 text-[#58585F]">
+                    <span aria-hidden="true">○</span> Vista previa
+                  </span>
+                )}
+                {slugStatus.state === 'checking' && (
+                  <span className="inline-flex items-center gap-1 text-[#58585F]">
+                    <span aria-hidden="true">⋯</span> Verificando...
+                  </span>
+                )}
+                {slugStatus.state === 'available' && (
+                  <span className="inline-flex items-center gap-1 font-semibold text-[#1A7A4A]">
+                    <span aria-hidden="true">✓</span> Disponible ✓
+                  </span>
+                )}
+                {slugStatus.state === 'unavailable' && (
+                  <span className="inline-flex items-center gap-1 font-semibold text-[#B91C1C]">
+                    <span aria-hidden="true">!</span> No disponible{slugStatus.reason ? ` — ${slugStatus.reason}` : ''}
+                  </span>
+                )}
+              </span>
             </div>
           </div>
 
@@ -333,7 +347,7 @@ export function OnboardingForm({ userEmail, initialTemplate, existingSiteCount =
               aria-invalid={false}
               aria-describedby="whatsapp-number-help"
               placeholder="51999000000"
-              className="w-full rounded-xl border border-[#161616]/20 bg-[#FAF8F5] px-3.5 py-2.5 text-sm text-[#161616] placeholder:text-[#161616]/40 focus:border-[#9A5220] focus:outline-none focus:ring-2 focus:ring-[#9A5220]/25"
+              className="w-full rounded-xl border border-[#D4D4D8] bg-[#F9F9F9] px-3.5 py-2.5 text-sm text-[#0E0706] placeholder:text-[#71717A] focus:border-[#AF7D96] focus:outline-none focus:ring-2 focus:ring-[#AF7D96]/25"
             />
             <p id="whatsapp-number-help" className="mt-1 text-xs text-[#161616]/55">
               Solo números con código de país (sin signos ni espacios).
@@ -355,8 +369,8 @@ export function OnboardingForm({ userEmail, initialTemplate, existingSiteCount =
                     onClick={() => setTemplate(option.id)}
                     className={`flex flex-col rounded-xl border p-3.5 text-left transition ${
                       selected
-                        ? 'border-[#9A5220] bg-[#9A5220]/[0.06] ring-2 ring-[#9A5220]/30'
-                        : 'border-[#161616]/15 bg-[#FAF8F5] hover:border-[#161616]/35'
+                        ? 'border-[#AF7D96] bg-[#F7F1F4] ring-2 ring-[#AF7D96]/30'
+                        : 'border-[#E4E4E7] bg-[#F9F9F9] hover:border-[#0E0706]/35'
                     }`}
                   >
                     <div
@@ -384,10 +398,14 @@ export function OnboardingForm({ userEmail, initialTemplate, existingSiteCount =
             </div>
           </div>
 
+          <p className="rounded-xl border border-[#E4E4E7] bg-[#F9F9F9] px-3.5 py-2.5 text-xs leading-relaxed text-[#58585F]">
+            Podrás cambiar plantilla, colores, tipografía y textos las veces que quieras después.
+          </p>
+
           <button
             type="submit"
             disabled={isSubmitting}
-            className="w-full rounded-xl bg-[#161616] px-4 py-3 text-sm font-medium text-[#FAF8F5] transition hover:bg-[#9A5220] disabled:cursor-not-allowed disabled:opacity-60"
+            className="w-full rounded-xl bg-[#0E0706] px-4 py-3 text-sm font-medium text-white transition hover:bg-[#2A2422] disabled:cursor-not-allowed disabled:opacity-60"
           >
             {isSubmitting ? 'Creando tu sitio...' : 'Crear mi sitio'}
           </button>
