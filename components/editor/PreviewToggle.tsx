@@ -1,61 +1,30 @@
 'use client'
 
 import type { Viewport } from '@/app/editor/[token]/EditorConfig'
-import { STUDIO_COLORS } from './studio-styles'
+import { TabPillGlide, type TabPillItem } from '@/components/ui/craft'
 
 type Props = {
   viewport: Viewport
   onChange: (v: Viewport) => void
 }
 
-const btnStyle = (active: boolean): React.CSSProperties => ({
-  display: 'inline-flex',
-  alignItems: 'center',
-  gap: '0.4rem',
-  padding: '0.4rem 0.75rem',
-  border: `1px solid ${active ? STUDIO_COLORS.primary : STUDIO_COLORS.inputBorder}`,
-  borderRadius: '6px',
-  background: active ? STUDIO_COLORS.primary : STUDIO_COLORS.surface,
-  color: active ? '#ffffff' : STUDIO_COLORS.text,
-  cursor: 'pointer',
-  fontSize: '0.8rem',
-  fontFamily: 'inherit',
-})
+const VIEWPORT_ITEMS: TabPillItem<Viewport>[] = [
+  { id: 'desktop', label: 'Escritorio', ariaLabel: 'Vista escritorio', icon: <DesktopIcon /> },
+  { id: 'tablet', label: 'Tablet', ariaLabel: 'Vista tablet', icon: <TabletIcon /> },
+  { id: 'mobile', label: 'Móvil', ariaLabel: 'Vista móvil', icon: <MobileIcon /> },
+]
 
 export default function PreviewToggle({ viewport, onChange }: Props) {
   return (
-    <div style={{ display: 'inline-flex', gap: '0.5rem' }} role="group" aria-label="Viewport">
-      <button
-        type="button"
-        aria-pressed={viewport === 'desktop'}
-        aria-label="Vista escritorio"
-        onClick={() => onChange('desktop')}
-        style={btnStyle(viewport === 'desktop')}
-      >
-        <DesktopIcon />
-        <span>Escritorio</span>
-      </button>
-      <button
-        type="button"
-        aria-pressed={viewport === 'tablet'}
-        aria-label="Vista tablet"
-        onClick={() => onChange('tablet')}
-        style={btnStyle(viewport === 'tablet')}
-      >
-        <TabletIcon />
-        <span>Tablet</span>
-      </button>
-      <button
-        type="button"
-        aria-pressed={viewport === 'mobile'}
-        aria-label="Vista móvil"
-        onClick={() => onChange('mobile')}
-        style={btnStyle(viewport === 'mobile')}
-      >
-        <MobileIcon />
-        <span>Móvil</span>
-      </button>
-    </div>
+    <TabPillGlide
+      mode="group"
+      size="sm"
+      layoutId="editor-viewport-pill"
+      ariaLabel="Viewport"
+      items={VIEWPORT_ITEMS}
+      activeId={viewport}
+      onChange={onChange}
+    />
   )
 }
 

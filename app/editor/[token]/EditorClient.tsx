@@ -39,6 +39,14 @@ import CanvasSectionWrapper from '@/components/editor/CanvasSectionWrapper'
 import CanvasDropZone from '@/components/editor/CanvasDropZone'
 import { STUDIO_COLORS, studioPrimaryBtn, studioSecondaryBtn } from '@/components/editor/studio-styles'
 import PageModal from '@/components/editor/PageModal'
+import {
+  CommandPaletteTrigger,
+  EditorCommandPalette,
+  TabPillGlide,
+  useToast,
+  type CommandPaletteItem,
+  type TabPillItem,
+} from '@/components/ui/craft'
 
 type Status = 'idle' | 'saving' | 'saved' | 'publishing' | 'published' | 'error'
 type LeftTab = 'modules' | 'layers' | 'theme' | 'works' | 'media' | 'ai'
@@ -84,7 +92,9 @@ export default function EditorClient({
   const [selectedChrome, setSelectedChrome] = useState<ChromeTarget | null>(null)
   const [aiPreviewConfig, setAiPreviewConfig] = useState<SiteConfig | null>(null)
   const [confirmingDiscard, setConfirmingDiscard] = useState(false)
-  const tabRefs = useRef<Partial<Record<LeftTab, HTMLButtonElement | null>>>({})
+  const [paletteOpen, setPaletteOpen] = useState(false)
+  const [publishPulse, setPublishPulse] = useState(false)
+  const { showToast } = useToast()
 
   const [activePageId, setActivePageId] = useState<string>(() => {
     const home = initialConfig.pages?.find((p) => p.isHome)
@@ -213,12 +223,13 @@ export default function EditorClient({
       await postJson('/api/draft', config)
       lastSavedJsonRef.current = JSON.stringify(config)
       setStatus('saved')
+      showToast({ title: 'Borrador guardado', tone: 'success', durationMs: 2600 })
       window.setTimeout(() => setStatus((s) => (s === 'saved' ? 'idle' : s)), 2000)
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Error desconocido')
       setStatus('error')
     }
-  }, [config, postJson, status])
+  }, [config, postJson, showToast, status])
 
   const handlePublish = useCallback(async () => {
     if (status === 'saving' || status === 'publishing') return
@@ -229,12 +240,21 @@ export default function EditorClient({
       setPublishedState(config)
       setConfirmingDiscard(false)
       setStatus('published')
+      setPublishPulse(true)
+      showToast({
+        title: 'Sitio publicado',
+        description: 'Los cambios ya están visibles en vivo.',
+        tone: 'success',
+        actionLabel: 'Ver sitio ↗',
+        href: `/sites/${artistSlug}`,
+      })
+      window.setTimeout(() => setPublishPulse(false), 950)
       window.setTimeout(() => setStatus((s) => (s === 'published' ? 'idle' : s)), 2000)
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Error desconocido')
       setStatus('error')
     }
-  }, [config, postJson, status])
+  }, [artistSlug, config, postJson, showToast, status])
 
   const handleDiscardDraft = useCallback(async () => {
     if (!publishedState) return
@@ -261,7 +281,8 @@ export default function EditorClient({
     setSelectedSectionId(null)
     setAiPreviewConfig(null)
     setStatus('idle')
-  }, [artistSlug, editorToken, publishedState, resetHistory])
+    showToast({ title: 'Borrador descartado', tone: 'info', durationMs: 3000 })
+  }, [artistSlug, editorToken, publishedState, resetHistory, showToast])
 
   useEffect(() => {
     if (!confirmingDiscard) return
@@ -390,8 +411,15 @@ export default function EditorClient({
     (sectionId: string) => {
       setActivePageSections((sections) => sections.filter((s) => s.id !== sectionId))
       setSelectedSectionId((cur) => (cur === sectionId ? null : cur))
+      showToast({
+        title: 'Sección eliminada',
+        tone: 'info',
+        actionLabel: 'Deshacer',
+        onAction: undo,
+        durationMs: 6000,
+      })
     },
-    [setActivePageSections]
+    [setActivePageSections, showToast, undo]
   )
 
   const handleMoveSection = useCallback(
@@ -520,26 +548,174 @@ export default function EditorClient({
   const visibleSections = (effectiveActivePage?.sections ?? []).filter((s) => s.visible)
   const isDraggingPalette = activeDragLabel !== null && quickInsertIndex === null
 
-  const VISIBLE_LEFT_TABS = isAiEnabled() ? LEFT_TABS : LEFT_TABS.filter((tab) => tab.key !== 'ai')
+  const aiEnabled = isAiEnabled()
+  const VISIBLE_LEFT_TABS = useMemo(
+    () => (aiEnabled ? LEFT_TABS : LEFT_TABS.filter((tab) => tab.key !== 'ai')),
+    [aiEnabled]
+  )
 
-  const handleTabKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>, index: number) => {
-    let nextIndex: number | null = null
-    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
-      nextIndex = (index + 1) % VISIBLE_LEFT_TABS.length
-    } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
-      nextIndex = (index - 1 + VISIBLE_LEFT_TABS.length) % VISIBLE_LEFT_TABS.length
-    } else if (e.key === 'Home') {
-      nextIndex = 0
-    } else if (e.key === 'End') {
-      nextIndex = VISIBLE_LEFT_TABS.length - 1
+  const leftTabItems = useMemo<TabPillItem<LeftTab>[]>(
+    () =>
+      VISIBLE_LEFT_TABS.map((tab) => ({
+        id: tab.key,
+        label: tab.label,
+        buttonId: `editor-tab-${tab.key}`,
+        controlsId: `editor-tabpanel-${tab.key}`,
+      })),
+    [VISIBLE_LEFT_TABS]
+  )
+
+  const mobileTabItems = useMemo<TabPillItem<MobileTab>[]>(
+    () => [
+      { id: 'panel', label: 'Panel' },
+      { id: 'preview', label: 'Lienzo' },
+      { id: 'inspector', label: 'Inspector' },
+    ],
+    []
+  )
+
+  const commandItems = useMemo<CommandPaletteItem[]>(() => {
+    const items: CommandPaletteItem[] = [
+      {
+        id: 'action-save',
+        group: 'Acciones rápidas',
+        label: 'Guardar borrador',
+        hint: 'Ctrl+S',
+        disabled: status === 'saving' || status === 'publishing',
+        onSelect: () => {
+          void handleSaveDraft()
+        },
+      },
+      {
+        id: 'action-publish',
+        group: 'Acciones rápidas',
+        label: 'Publicar sitio',
+        hint: hasUnpublishedChanges ? 'Cambios pendientes' : 'Al día',
+        disabled: status === 'saving' || status === 'publishing',
+        onSelect: () => {
+          void handlePublish()
+        },
+      },
+      {
+        id: 'action-undo',
+        group: 'Acciones rápidas',
+        label: 'Deshacer último cambio',
+        hint: '⌘Z',
+        disabled: !canUndo,
+        onSelect: undo,
+      },
+      {
+        id: 'action-view-site',
+        group: 'Acciones rápidas',
+        label: 'Ver sitio público ↗',
+        hint: `/sites/${artistSlug}`,
+        onSelect: () => {
+          window.open(`/sites/${artistSlug}`, '_blank', 'noopener,noreferrer')
+        },
+      },
+    ]
+
+    if (aiEnabled) {
+      items.push({
+        id: 'action-ai',
+        group: 'Acciones rápidas',
+        label: 'Abrir asistente IA',
+        hint: 'Panel IA',
+        onSelect: () => {
+          setLeftTab('ai')
+          setMobileTab('panel')
+        },
+      })
     }
-    if (nextIndex !== null) {
-      e.preventDefault()
-      const nextKey = VISIBLE_LEFT_TABS[nextIndex].key
-      setLeftTab(nextKey)
-      tabRefs.current[nextKey]?.focus()
+
+    for (const tab of VISIBLE_LEFT_TABS) {
+      items.push({
+        id: `tab-${tab.key}`,
+        group: 'Paneles',
+        label: `Ir a ${tab.label}`,
+        onSelect: () => {
+          setLeftTab(tab.key)
+          setMobileTab('panel')
+        },
+      })
     }
-  }
+
+    items.push(
+      {
+        id: 'vp-desktop',
+        group: 'Vista previa',
+        label: 'Escritorio',
+        onSelect: () => setViewport('desktop'),
+      },
+      {
+        id: 'vp-tablet',
+        group: 'Vista previa',
+        label: 'Tablet',
+        onSelect: () => setViewport('tablet'),
+      },
+      {
+        id: 'vp-mobile',
+        group: 'Vista previa',
+        label: 'Móvil',
+        onSelect: () => setViewport('mobile'),
+      }
+    )
+
+    for (const page of config.pages) {
+      items.push({
+        id: `page-${page.slug}`,
+        group: 'Páginas',
+        label: page.title || page.slug,
+        hint: page.isHome ? 'Inicio' : `/${page.slug}`,
+        onSelect: () => {
+          setActivePageId(page.slug)
+          setSelectedSectionId(null)
+        },
+      })
+    }
+
+    for (const section of activePage?.sections ?? []) {
+      items.push({
+        id: `section-${section.id}`,
+        group: 'Secciones de esta página',
+        label: SECTION_TYPE_LABELS[section.type] ?? section.type,
+        hint: section.visible ? 'Visible' : 'Oculta',
+        onSelect: () => {
+          selectSection(section.id)
+          setMobileTab('inspector')
+        },
+      })
+    }
+
+    for (const work of works) {
+      items.push({
+        id: `work-${work.slug}`,
+        group: 'Obras',
+        label: work.title,
+        hint: `${work.year} · ${work.medium}`,
+        onSelect: () => {
+          setLeftTab('works')
+          setMobileTab('panel')
+        },
+      })
+    }
+
+    return items
+  }, [
+    VISIBLE_LEFT_TABS,
+    activePage?.sections,
+    aiEnabled,
+    artistSlug,
+    canUndo,
+    config.pages,
+    handlePublish,
+    handleSaveDraft,
+    hasUnpublishedChanges,
+    selectSection,
+    status,
+    undo,
+    works,
+  ])
 
   return (
     <div
@@ -548,7 +724,7 @@ export default function EditorClient({
         display: 'flex',
         flexDirection: 'column',
         ...(embeddedInStudio ? { flex: 1, minHeight: 0 } : { height: '100vh' }),
-        background: '#EDE8E0',
+        background: '#F4F4F6',
         color: STUDIO_COLORS.text,
         fontFamily: 'system-ui, -apple-system, sans-serif',
       }}
@@ -635,6 +811,7 @@ export default function EditorClient({
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
+          <CommandPaletteTrigger onClick={() => setPaletteOpen(true)} />
           {!embeddedInStudio && (
             <a
               href={`/sites/${artistSlug}`}
@@ -699,11 +876,25 @@ export default function EditorClient({
           </button>
           <button
             type="button"
+            aria-label="Publicar"
             onClick={() => void handlePublish()}
             disabled={status === 'saving' || status === 'publishing'}
+            className={publishPulse ? 'q-pulse-confirm' : undefined}
             style={studioPrimaryBtn}
           >
-            Publicar
+            {hasUnpublishedChanges && (
+              <span
+                aria-hidden="true"
+                style={{
+                  width: '7px',
+                  height: '7px',
+                  borderRadius: '9999px',
+                  backgroundColor: '#AF7D96',
+                  flexShrink: 0,
+                }}
+              />
+            )}
+            <span>Publicar</span>
           </button>
         </div>
       </header>
@@ -713,46 +904,27 @@ export default function EditorClient({
         className="editor-tabs"
         style={{
           display: 'none',
-          gap: '0.25rem',
           padding: '0.45rem 0.75rem',
           background: STUDIO_COLORS.surface,
           borderBottom: `1px solid ${STUDIO_COLORS.border}`,
         }}
       >
-        {(
-          [
-            { key: 'panel', label: 'Panel' },
-            { key: 'preview', label: 'Lienzo' },
-            { key: 'inspector', label: 'Inspector' },
-          ] as const
-        ).map((tab) => (
-          <button
-            key={tab.key}
-            type="button"
-            onClick={() => setMobileTab(tab.key)}
-            aria-pressed={mobileTab === tab.key}
-            style={{
-              flex: 1,
-              padding: '0.45rem',
-              background: mobileTab === tab.key ? STUDIO_COLORS.primary : '#ffffff',
-              color: mobileTab === tab.key ? '#ffffff' : STUDIO_COLORS.text,
-              border: `1px solid ${STUDIO_COLORS.inputBorder}`,
-              borderRadius: '6px',
-              fontSize: '0.8rem',
-              fontWeight: 500,
-              cursor: 'pointer',
-              fontFamily: 'inherit',
-            }}
-          >
-            {tab.label}
-          </button>
-        ))}
+        <TabPillGlide
+          mode="tablist"
+          size="sm"
+          fullWidth
+          layoutId="editor-mobile-pane"
+          ariaLabel="Vistas del editor"
+          items={mobileTabItems}
+          activeId={mobileTab}
+          onChange={setMobileTab}
+        />
       </div>
 
       <style>{`
         .studio-shell { display: grid; grid-template-columns: 280px 1fr 320px; flex: 1; min-height: 0; }
         .studio-left { overflow-y: auto; border-right: 1px solid ${STUDIO_COLORS.border}; background: ${STUDIO_COLORS.chrome}; display: flex; flex-direction: column; min-height: 0; }
-        .studio-canvas { overflow-y: auto; background: #EDE8E0; display: flex; flex-direction: column; min-height: 0; position: relative; }
+        .studio-canvas { overflow-y: auto; background: #F4F4F6; display: flex; flex-direction: column; min-height: 0; position: relative; }
         .studio-right { overflow-y: auto; border-left: 1px solid ${STUDIO_COLORS.border}; background: ${STUDIO_COLORS.chrome}; padding: 0.85rem; min-height: 0; }
         @media (max-width: 1080px) {
           .editor-tabs { display: flex !important; }
@@ -774,12 +946,7 @@ export default function EditorClient({
           {/* Left Panel */}
           <aside className="studio-left">
             <div
-              role="tablist"
-              aria-label="Herramientas del editor"
               style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(3, 1fr)',
-                gap: '0.25rem',
                 padding: '0.55rem',
                 background: STUDIO_COLORS.surface,
                 borderBottom: `1px solid ${STUDIO_COLORS.border}`,
@@ -788,37 +955,16 @@ export default function EditorClient({
                 zIndex: 20,
               }}
             >
-              {VISIBLE_LEFT_TABS.map((tab, index) => {
-                const active = leftTab === tab.key
-                return (
-                  <button
-                    key={tab.key}
-                    ref={(el) => {
-                      tabRefs.current[tab.key] = el
-                    }}
-                    type="button"
-                    role="tab"
-                    id={`editor-tab-${tab.key}`}
-                    aria-selected={active}
-                    aria-controls={`editor-tabpanel-${tab.key}`}
-                    onClick={() => setLeftTab(tab.key)}
-                    onKeyDown={(e) => handleTabKeyDown(e, index)}
-                    style={{
-                      padding: '0.38rem 0.25rem',
-                      borderRadius: '6px',
-                      border: active ? `1px solid ${STUDIO_COLORS.primary}` : `1px solid transparent`,
-                      background: active ? STUDIO_COLORS.primary : STUDIO_COLORS.chrome,
-                      color: active ? '#ffffff' : STUDIO_COLORS.text,
-                      fontSize: '0.74rem',
-                      fontWeight: 600,
-                      cursor: 'pointer',
-                      fontFamily: 'inherit',
-                    }}
-                  >
-                    {tab.label}
-                  </button>
-                )
-              })}
+              <TabPillGlide
+                mode="tablist"
+                size="sm"
+                columns={3}
+                layoutId="editor-left-tabs"
+                ariaLabel="Herramientas del editor"
+                items={leftTabItems}
+                activeId={leftTab}
+                onChange={setLeftTab}
+              />
             </div>
 
             <div
@@ -1083,6 +1229,12 @@ export default function EditorClient({
         initialUrl={mediaPicker?.initialUrl ?? ''}
         onSelect={(url) => mediaPicker?.onSelect(url)}
         onClose={() => setMediaPicker(null)}
+      />
+
+      <EditorCommandPalette
+        open={paletteOpen}
+        onOpenChange={setPaletteOpen}
+        items={commandItems}
       />
 
       {pageModalMode && (

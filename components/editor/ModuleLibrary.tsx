@@ -13,8 +13,8 @@ import {
   STUDIO_COLORS,
   studioCardStyle,
   studioIconBtn,
-  studioInputStyle,
 } from './studio-styles'
+import { SearchExpand } from '@/components/ui/craft'
 
 type Props = {
   sections: SectionConfig[]
@@ -43,13 +43,12 @@ export default function ModuleLibrary({ sections, onAddModule, onSelectSection }
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-      <input
-        type="search"
+      <SearchExpand
         value={query}
-        onChange={(e) => setQuery(e.target.value)}
+        onChange={setQuery}
         placeholder="Buscar módulo…"
-        aria-label="Buscar módulo"
-        style={studioInputStyle}
+        ariaLabel="Buscar módulo"
+        alwaysExpanded
       />
 
       <p style={{ margin: 0, fontSize: '0.72rem', color: STUDIO_COLORS.muted, lineHeight: 1.4 }}>

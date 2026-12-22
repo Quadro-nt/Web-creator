@@ -1,18 +1,19 @@
 import type { CSSProperties } from 'react'
 
 export const STUDIO_COLORS = {
-  chrome: '#FAF8F5',
+  chrome: '#F9F9F9',
   surface: '#FFFFFF',
-  border: '#E6E1DA',
-  inputBorder: '#CFC7BA',
-  primary: '#161616',
-  accent: '#9A5220',
-  accentSoft: '#FDF5EE',
-  text: '#161616',
-  muted: '#5C574F',
+  border: '#E4E4E7',
+  inputBorder: '#D4D4D8',
+  primary: '#0E0706',
+  primaryHover: '#2A2422',
+  accent: '#7A4E65',
+  accentSoft: '#F7F1F4',
+  text: '#0E0706',
+  muted: '#58585F',
   danger: '#B91C1C',
   dangerSoft: '#FEF2F2',
-  success: '#047857',
+  success: '#1A7A4A',
   successSoft: '#ECFDF5',
 } as const
 

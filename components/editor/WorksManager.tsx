@@ -13,6 +13,7 @@ import {
   studioSelectStyle,
   studioTextareaStyle,
 } from './studio-styles'
+import { SearchExpand } from '@/components/ui/craft'
 
 type Props = {
   artistSlug: string
@@ -89,6 +90,7 @@ export default function WorksManager({
   const [saving, setSaving] = useState(false)
   const [confirmingSlug, setConfirmingSlug] = useState<string | null>(null)
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'error'; msg: string } | null>(null)
+  const [workQuery, setWorkQuery] = useState('')
 
   useEffect(() => {
     if (!confirmingSlug) return
@@ -453,6 +455,15 @@ export default function WorksManager({
     )
   }
 
+  const normalizedWorkQuery = workQuery.trim().toLowerCase()
+  const filteredWorks = works
+    .map((work, originalIndex) => ({ work, originalIndex }))
+    .filter(({ work }) => {
+      if (!normalizedWorkQuery) return true
+      const hay = `${work.title} ${work.medium} ${work.year} ${work.tags.join(' ')}`.toLowerCase()
+      return hay.includes(normalizedWorkQuery)
+    })
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -463,6 +474,17 @@ export default function WorksManager({
           + Nueva obra
         </button>
       </div>
+
+      {works.length > 0 && (
+        <SearchExpand
+          value={workQuery}
+          onChange={setWorkQuery}
+          placeholder="Buscar obra por título, técnica o año…"
+          ariaLabel="Buscar obra"
+          alwaysExpanded
+          enableShortcut={false}
+        />
+      )}
 
       {feedback && (
         <p aria-live="polite" style={{ margin: 0, fontSize: '0.75rem', color: feedback.type === 'error' ? STUDIO_COLORS.danger : STUDIO_COLORS.success }}>
@@ -476,8 +498,21 @@ export default function WorksManager({
             Aún no hay obras registradas. Crea la primera con “+ Nueva obra”.
           </p>
         </div>
+      ) : filteredWorks.length === 0 ? (
+        <div style={studioCardStyle}>
+          <p style={{ margin: 0, fontSize: '0.78rem', color: STUDIO_COLORS.muted }}>
+            No hay obras que coincidan con “{workQuery}”.
+          </p>
+          <button
+            type="button"
+            onClick={() => setWorkQuery('')}
+            style={{ ...studioSecondaryBtn, marginTop: '0.45rem', padding: '0.25rem 0.55rem', fontSize: '0.72rem' }}
+          >
+            Limpiar búsqueda
+          </button>
+        </div>
       ) : (
-        works.map((work, index) => (
+        filteredWorks.map(({ work, originalIndex: index }) => (
           <div
             key={work.slug}
             style={{

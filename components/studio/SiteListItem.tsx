@@ -28,7 +28,7 @@ export function SiteListItem({ artist, onRequestDelete }: SiteListItemProps) {
       <div className="flex items-center gap-2">
         <Link
           href={`/studio/${artist.slug}`}
-          className="inline-flex items-center rounded-lg border border-[#161616]/18 bg-white px-3 py-1.5 text-xs font-medium text-[#161616] transition hover:border-[#161616]/40 hover:bg-[#FAF8F5]"
+          className="inline-flex items-center rounded-lg border border-[#E4E4E7] bg-white px-3 py-1.5 text-xs font-medium text-[#0E0706] transition hover:border-[#0E0706] hover:bg-[#F9F9F9]"
         >
           Editar →
         </Link>

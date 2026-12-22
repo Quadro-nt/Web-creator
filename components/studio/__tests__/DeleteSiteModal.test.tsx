@@ -28,7 +28,7 @@ describe('DeleteSiteModal', () => {
     )
 
     const confirmBtn = screen.getByRole('button', { name: 'Borrar sitio' })
-    const input = screen.getByLabelText(/Para confirmar, escribí el slug exacto/i)
+    const input = screen.getByLabelText(/Para confirmar, escribe el slug exacto/i)
 
     expect(confirmBtn).toBeDisabled()
 

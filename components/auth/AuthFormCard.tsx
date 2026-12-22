@@ -128,12 +128,12 @@ export function AuthFormCard({
   }
 
   return (
-    <div className="w-full max-w-md rounded-2xl border border-[#161616]/12 bg-white/80 p-7 shadow-sm backdrop-blur-sm sm:p-9">
+    <div className="w-full max-w-md rounded-2xl border border-[#E4E4E7] bg-white p-7 shadow-sm sm:p-9">
       <div className="mb-7">
-        <p className="text-xs font-medium uppercase tracking-[0.22em] text-[#9A5220]">
+        <p className="text-xs font-medium uppercase tracking-[0.22em] text-[#7A4E65]">
           Quadro Sites
         </p>
-        <h1 className="mt-2 font-serif text-3xl font-normal tracking-tight text-[#161616]">
+        <h1 className="mt-2 font-serif text-3xl font-normal tracking-tight text-[#0E0706]">
           {isSignup ? 'Crea tu espacio editorial' : 'Bienvenido de vuelta'}
         </h1>
         <p className="mt-2 text-sm leading-relaxed text-[#161616]/70">
@@ -181,7 +181,7 @@ export function AuthFormCard({
             aria-invalid={emailInvalid}
             aria-describedby={emailInvalid ? 'auth-form-error' : undefined}
             placeholder="tu@correo.com"
-            className="w-full rounded-xl border border-[#161616]/20 bg-[#FAF8F5] px-3.5 py-2.5 text-sm text-[#161616] placeholder:text-[#161616]/40 focus:border-[#9A5220] focus:outline-none focus:ring-2 focus:ring-[#9A5220]/25"
+            className="w-full rounded-xl border border-[#D4D4D8] bg-[#F9F9F9] px-3.5 py-2.5 text-sm text-[#0E0706] placeholder:text-[#71717A] focus:border-[#AF7D96] focus:outline-none focus:ring-2 focus:ring-[#AF7D96]/25"
           />
         </div>
 
@@ -204,7 +204,7 @@ export function AuthFormCard({
             aria-invalid={passwordInvalid}
             aria-describedby={passwordDescribedBy}
             placeholder={isSignup ? 'Mínimo 8 caracteres' : '••••••••'}
-            className="w-full rounded-xl border border-[#161616]/20 bg-[#FAF8F5] px-3.5 py-2.5 text-sm text-[#161616] placeholder:text-[#161616]/40 focus:border-[#9A5220] focus:outline-none focus:ring-2 focus:ring-[#9A5220]/25"
+            className="w-full rounded-xl border border-[#D4D4D8] bg-[#F9F9F9] px-3.5 py-2.5 text-sm text-[#0E0706] placeholder:text-[#71717A] focus:border-[#AF7D96] focus:outline-none focus:ring-2 focus:ring-[#AF7D96]/25"
           />
           {isSignup ? (
             <p id="auth-password-help" className="mt-1.5 text-xs text-[#161616]/60">
@@ -214,7 +214,7 @@ export function AuthFormCard({
             <p className="mt-1.5 text-right text-xs">
               <Link
                 href="/recuperar"
-                className="font-medium text-[#9A5220] underline-offset-4 hover:text-[#7E4118] hover:underline"
+                className="font-medium text-[#7A4E65] underline-offset-4 hover:text-[#5E3B4D] hover:underline"
               >
                 ¿Olvidaste tu contraseña?
               </Link>
@@ -225,7 +225,7 @@ export function AuthFormCard({
         <button
           type="submit"
           disabled={isSubmitting}
-          className="mt-2 w-full rounded-xl bg-[#161616] px-4 py-2.5 text-sm font-medium text-[#FAF8F5] transition hover:bg-[#9A5220] disabled:cursor-not-allowed disabled:opacity-60"
+          className="mt-2 w-full rounded-xl bg-[#0E0706] px-4 py-2.5 text-sm font-medium text-white transition hover:bg-[#2A2422] disabled:cursor-not-allowed disabled:opacity-60"
         >
           {isSubmitting
             ? isSignup
@@ -244,7 +244,7 @@ export function AuthFormCard({
               ¿Ya tienes cuenta?{' '}
               <Link
                 href="/login"
-                className="font-medium text-[#9A5220] underline-offset-4 hover:text-[#7E4118] hover:underline"
+                className="font-medium text-[#7A4E65] underline-offset-4 hover:text-[#5E3B4D] hover:underline"
               >
                 Iniciar sesión
               </Link>
@@ -258,7 +258,7 @@ export function AuthFormCard({
                     ? `/signup?template=${encodeURIComponent(initialTemplate)}`
                     : '/signup'
                 }
-                className="font-medium text-[#9A5220] underline-offset-4 hover:text-[#7E4118] hover:underline"
+                className="font-medium text-[#7A4E65] underline-offset-4 hover:text-[#5E3B4D] hover:underline"
               >
                 Crear cuenta
               </Link>

@@ -74,7 +74,7 @@ describe('StudioDashboard integration', () => {
 
     expect(screen.getByRole('dialog', { name: 'Borrar sitio' })).toBeTruthy()
 
-    const confirmInput = screen.getByLabelText(/Para confirmar, escribí el slug exacto/i)
+    const confirmInput = screen.getByLabelText(/Para confirmar, escribe el slug exacto/i)
     fireEvent.change(confirmInput, { target: { value: 'nocturnas' } })
     fireEvent.click(screen.getByRole('button', { name: 'Borrar sitio' }))
 

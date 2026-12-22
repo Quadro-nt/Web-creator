@@ -35,7 +35,7 @@ export default async function SignupPage(
   const initialError = pickQueryParam(searchParams?.error)
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[#FAF8F5] px-4 py-12 text-[#161616]">
+    <main className="flex min-h-screen items-center justify-center bg-[#FFFFFF] px-4 py-12 text-[#0E0706]">
       <AuthFormCard
         mode="signup"
         initialTemplate={initialTemplate}
