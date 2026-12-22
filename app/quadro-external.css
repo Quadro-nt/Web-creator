@@ -112,6 +112,22 @@
   --product-accent-border: #EED2AE;
 }
 
+[data-product="b2b-portal"] {
+  --product-accent: #538FA5;
+  --product-accent-fg: #346176;
+  --product-accent-hover: #3F768B;
+  --product-accent-soft: #F4F9FB;
+  --product-accent-border: #C2DEE9;
+}
+
+[data-product="hotel-portal"] {
+  --product-accent: #5E0907;
+  --product-accent-fg: #5E0907;
+  --product-accent-hover: #460605;
+  --product-accent-soft: #FBF0F0;
+  --product-accent-border: #E2BCBB;
+}
+
 /* ---------- Utilidades compartidas (sobrias y reusables) ---------- */
 
 .q-btn-primary,
