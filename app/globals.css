@@ -1,16 +1,18 @@
+@import './quadro-external.css';
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 :root {
-  --qs-bg: #faf7f2;
-  --qs-text: #1a1a1a;
-  --qs-accent: #9a5220;
-  --qs-on-accent: #ffffff;
-  --qs-secondary-bg: #efe9e0;
-  --qs-border: #d9d1c3;
-  --qs-font-heading: 'Fraunces', serif;
-  --qs-font-body: 'Nunito', sans-serif;
+  --qs-bg: #FFFFFF;
+  --qs-text: #0E0706;
+  --qs-accent: #AF7D96;
+  --qs-on-accent: #FFFFFF;
+  --qs-secondary-bg: #F9F9F9;
+  --qs-border: #E4E4E7;
+  --qs-font-heading: var(--font-playfair-display), 'Playfair Display', Georgia, serif;
+  --qs-font-body: var(--font-dm-sans), 'DM Sans', sans-serif;
   --qs-space-xs: 0.5rem;
   --qs-space-sm: 0.75rem;
   --qs-space-md: 1rem;
