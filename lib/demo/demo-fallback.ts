@@ -3,12 +3,12 @@ import { ArtworkSchema, type Artwork } from '@/lib/schemas/works.schema'
 import { z } from 'zod'
 // Bundled statically (not read from disk) so the showcase demos also work inside the
 // standalone Docker image, which does not ship the data/ folder.
-import lunaVegaConfig from '@/data/demo-seed/luna-vega/config.json'
-import lunaVegaWorks from '@/data/demo-seed/luna-vega/works.json'
-import marcoTorresConfig from '@/data/demo-seed/marco-torres/config.json'
-import marcoTorresWorks from '@/data/demo-seed/marco-torres/works.json'
-import sofiaRiosConfig from '@/data/demo-seed/sofia-rios/config.json'
-import sofiaRiosWorks from '@/data/demo-seed/sofia-rios/works.json'
+import lunaVegaConfig from './seeds/luna-vega/config.json'
+import lunaVegaWorks from './seeds/luna-vega/works.json'
+import marcoTorresConfig from './seeds/marco-torres/config.json'
+import marcoTorresWorks from './seeds/marco-torres/works.json'
+import sofiaRiosConfig from './seeds/sofia-rios/config.json'
+import sofiaRiosWorks from './seeds/sofia-rios/works.json'
 
 const DEMO_SEEDS: Record<string, { config: unknown; works: unknown }> = {
   'luna-vega': { config: lunaVegaConfig, works: lunaVegaWorks },
