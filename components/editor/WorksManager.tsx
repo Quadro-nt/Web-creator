@@ -39,6 +39,7 @@ type DraftWork = {
   curatorialNote: string
   series: string
   edition: string
+  isEdition: boolean
   featured: boolean
   hiddenFromWeb: boolean
   tagsText: string
@@ -71,6 +72,7 @@ function toDraftWork(work?: Artwork): DraftWork {
       curatorialNote: '',
       series: '',
       edition: '',
+      isEdition: false,
       featured: false,
       hiddenFromWeb: false,
       tagsText: '',
@@ -91,6 +93,7 @@ function toDraftWork(work?: Artwork): DraftWork {
     curatorialNote: work.curatorialNote ?? '',
     series: work.series ?? '',
     edition: work.edition ?? '',
+    isEdition: Boolean(work.isEdition),
     featured: Boolean(work.featured),
     hiddenFromWeb: Boolean(work.hiddenFromWeb),
     tagsText: work.tags.join(', '),
@@ -255,6 +258,7 @@ export default function WorksManager({
       ...(draft.curatorialNote.trim() ? { curatorialNote: draft.curatorialNote.trim() } : {}),
       ...(draft.series.trim() ? { series: draft.series.trim() } : {}),
       ...(draft.edition.trim() ? { edition: draft.edition.trim() } : {}),
+      ...(draft.isEdition ? { isEdition: true } : {}),
       ...(draft.featured ? { featured: true } : {}),
       ...(draft.hiddenFromWeb ? { hiddenFromWeb: true } : {}),
       ...(draft.qatalogId ? { qatalogId: draft.qatalogId } : {}),
@@ -447,6 +451,14 @@ export default function WorksManager({
               onChange={(e) => setDraft((prev) => ({ ...prev, sold: e.target.checked }))}
             />
             Marcar obra como vendida
+          </label>
+          <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.78rem', color: STUDIO_COLORS.text }}>
+            <input
+              type="checkbox"
+              checked={draft.isEdition}
+              onChange={(e) => setDraft((prev) => ({ ...prev, isEdition: e.target.checked }))}
+            />
+            Es serie / edición múltiple (no marcar como vendida automáticamente al comprarse)
           </label>
           <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.78rem', color: STUDIO_COLORS.text }}>
             <input
