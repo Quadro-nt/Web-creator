@@ -303,6 +303,50 @@ export async function getArtistBySlugAndUserId(
   return all.find((artist) => artist.slug === slug) ?? null
 }
 
+/** Resolves the authoritative owner email + display name for a public artist slug (server-only). */
+export async function getArtistOwnerContact(
+  slug: string,
+  baseDir?: string
+): Promise<{ email: string; displayName: string } | null> {
+  if (!slug || !SAFE_SLUG_RE.test(slug)) return null
+
+  if (isCloudMode(baseDir)) {
+    const { rows } = await getDb().query<{
+      owner_email: string | null
+      display_name: string | null
+    }>(
+      `SELECT COALESCE(a.owner_email, u.email) AS owner_email, a.display_name
+       FROM artists a
+       LEFT JOIN users u ON u.id = a.owner_user_id
+       WHERE a.slug = $1
+       LIMIT 1`,
+      [slug]
+    )
+    const email = rows[0]?.owner_email?.trim()
+    if (!email) return null
+    return {
+      email,
+      displayName: rows[0]?.display_name?.trim() || slug,
+    }
+  }
+
+  const users = await readLocalAuthUsers(baseDir)
+  for (const user of users) {
+    const slugs = Array.isArray(user.artistSlugs)
+      ? user.artistSlugs.map((e) => e.slug)
+      : user.artistSlug
+        ? [user.artistSlug]
+        : []
+    if (slugs.includes(slug)) {
+      return {
+        email: user.email,
+        displayName: user.displayName?.trim() || slug,
+      }
+    }
+  }
+  return null
+}
+
 /**
  * @deprecated Use `getArtistsByUserId` or `getArtistBySlugAndUserId` instead.
  * Finds the most recent artist site owned by the given user ID, or null if none exists.

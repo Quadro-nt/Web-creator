@@ -4,6 +4,7 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { DeleteSiteModal } from '@/components/studio/DeleteSiteModal'
+import { PayoutAccountCard } from '@/components/studio/PayoutAccountCard'
 import { SiteCard } from '@/components/studio/SiteCard'
 import { SiteListItem } from '@/components/studio/SiteListItem'
 import { SearchExpand } from '@/components/ui/craft'
@@ -186,6 +187,7 @@ export default function StudioDashboard({ artists, userEmail }: StudioDashboardP
             </ul>
           </section>
         )}
+        <PayoutAccountCard />
       </main>
 
       <DeleteSiteModal

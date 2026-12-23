@@ -1,5 +1,5 @@
-import { describe, it, expect, beforeEach, afterEach } from '@jest/globals'
-import { render, screen } from '@testing-library/react'
+import { describe, it, expect, beforeEach, afterEach, jest } from '@jest/globals'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { BuyButton } from '../BuyButton'
 import type { Artwork } from '@/lib/schemas/works.schema'
 import { defaultSiteConfig, type SiteConfig } from '@/lib/schemas/site-config.schema'
@@ -31,20 +31,45 @@ describe('BuyButton', () => {
     process.env.NEXT_PUBLIC_BASE_URL = ORIGINAL_BASE_URL
   })
 
-  it('renders the button with an href containing wa.me when the artwork is not sold', () => {
+  it('renders primary Quadro checkout button and secondary WhatsApp inquiry link when priced', () => {
     render(<BuyButton artwork={baseArtwork} artistSlug="luna-vega" />)
-    const link = screen.getByText('Comprar vía WhatsApp') as HTMLAnchorElement
-    expect(link.tagName.toLowerCase()).toBe('a')
-    expect(link.getAttribute('href')).toContain('wa.me')
+    const buyBtn = screen.getByRole('button', { name: 'Comprar ahora' })
+    expect(buyBtn).toBeTruthy()
+    expect(screen.getByText(/Pago seguro con tarjeta o PayPal/i)).toBeTruthy()
+
+    const waLink = screen.getByRole('link', { name: 'Consultar por WhatsApp' }) as HTMLAnchorElement
+    expect(waLink.getAttribute('href')).toContain('wa.me')
   })
 
   it('includes the artwork title and accented copy in the prebuilt WhatsApp message', () => {
     render(<BuyButton artwork={baseArtwork} artistSlug="luna-vega" />)
-    const link = screen.getByText('Comprar vía WhatsApp') as HTMLAnchorElement
+    const link = screen.getByRole('link', { name: 'Consultar por WhatsApp' }) as HTMLAnchorElement
     const href = link.getAttribute('href') ?? ''
     const decoded = decodeURIComponent(href)
     expect(decoded).toContain(baseArtwork.title)
     expect(decoded).toContain('Más info en:')
+  })
+
+  it('calls POST /api/checkout/start when clicking Comprar ahora', async () => {
+    const mockFetch = jest.fn<typeof fetch>().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({ ok: true, checkoutUrl: 'https://quadro-nt.com/pagar/abc123' }),
+    } as Response)
+    global.fetch = mockFetch
+
+    render(<BuyButton artwork={baseArtwork} artistSlug="luna-vega" />)
+    fireEvent.click(screen.getByRole('button', { name: 'Comprar ahora' }))
+
+    await waitFor(() => {
+      expect(mockFetch).toHaveBeenCalledWith(
+        '/api/checkout/start',
+        expect.objectContaining({
+          method: 'POST',
+          body: expect.stringContaining('"artworkSlug":"obra-1"'),
+        })
+      )
+    })
   })
 
   it('renders nothing when the artwork is sold', () => {
@@ -53,9 +78,17 @@ describe('BuyButton', () => {
     expect(container.firstChild).toBeNull()
   })
 
-  it('renders nothing when NEXT_PUBLIC_WHATSAPP_NUMBER is not configured', () => {
+  it('still renders Quadro checkout button when priced even without WhatsApp configured', () => {
     delete process.env.NEXT_PUBLIC_WHATSAPP_NUMBER
-    const { container } = render(<BuyButton artwork={baseArtwork} artistSlug="luna-vega" />)
+    render(<BuyButton artwork={baseArtwork} artistSlug="luna-vega" />)
+    expect(screen.getByRole('button', { name: 'Comprar ahora' })).toBeTruthy()
+    expect(screen.queryByRole('link')).toBeNull()
+  })
+
+  it('renders nothing when artwork has no price and NEXT_PUBLIC_WHATSAPP_NUMBER is not configured', () => {
+    delete process.env.NEXT_PUBLIC_WHATSAPP_NUMBER
+    const { price: _omitted, ...noPriceArtwork } = baseArtwork
+    const { container } = render(<BuyButton artwork={noPriceArtwork} artistSlug="luna-vega" />)
     expect(container.firstChild).toBeNull()
   })
 
@@ -68,10 +101,11 @@ describe('BuyButton', () => {
         header: { layout: 'left', whatsappNumber: '+51 987-654-321' },
       }
       render(<BuyButton artwork={baseArtwork} artistSlug="luna-vega" config={config} />)
-      const link = screen.getByText('Adquirir obra') as HTMLAnchorElement
-      expect(link.getAttribute('data-shape')).toBe('square')
-      expect(link.getAttribute('data-style')).toBe('outlined')
-      expect(link.getAttribute('href')).toContain('https://wa.me/51987654321?text=')
+      const btn = screen.getByRole('button', { name: 'Adquirir obra' })
+      expect(btn.getAttribute('data-shape')).toBe('square')
+      expect(btn.getAttribute('data-style')).toBe('outlined')
+      const waLink = screen.getByRole('link', { name: 'Consultar por WhatsApp' })
+      expect(waLink.getAttribute('href')).toContain('https://wa.me/51987654321?text=')
     })
 
     it('falls back through footer.whatsapp, contact section, and env var', () => {
@@ -110,7 +144,7 @@ describe('BuyButton', () => {
       expect(screen.getByRole('link').getAttribute('href')).toContain('https://wa.me/51944555666?')
     })
 
-    it('shows "Consultar precio" when artwork has no price', () => {
+    it('shows "Consultar precio" via WhatsApp when artwork has no price', () => {
       const { price: _omitted, ...noPriceArtwork } = baseArtwork
       const config: SiteConfig = {
         ...defaultSiteConfig,

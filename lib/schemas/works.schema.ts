@@ -20,6 +20,7 @@ export const ArtworkSchema = z.object({
   featured: z.boolean().optional(),
   series: z.string().max(120).optional(),
   edition: z.string().max(120).optional(),
+  isEdition: z.boolean().optional(),
   curatorialNote: z.string().max(6000).optional(),
 })
 
