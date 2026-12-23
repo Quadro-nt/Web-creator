@@ -110,4 +110,56 @@ describe('Conversational AI Web & Front Architect', () => {
     expect(navSlugs).toContain('bio')
     expect(navSlugs).toContain('proyectos-futuros')
   })
+
+  it('honors strict black-and-white minimalist prompt without triggering dark mode and replaces stale tabs with Bio + Futuros', async () => {
+    const res = await architectSiteFromPrompt({
+      currentConfig: {
+        ...defaultSiteConfig,
+        template: 'immersive',
+        announcementBar: {
+          enabled: true,
+          backgroundColor: '#F4A2C2',
+          textColor: '#111111',
+          messages: ['ENVÍO GRATIS EN OBRAS ORIGINALES'],
+        },
+        header: {
+          layout: 'centered',
+          backgroundColor: '#000000',
+          textColor: '#FFFFFF',
+          showSearchIcon: true,
+        },
+        pages: [
+          defaultSiteConfig.pages[0],
+          {
+            slug: 'nuevos-proyectos',
+            title: 'Nuevos Proyectos',
+            isHome: false,
+            showInNav: true,
+            sections: [],
+          },
+        ],
+        identity: { siteTitle: 'Lionel Arts', coverImageUrl: '/uploads/lionel-arts/cover.jpg' },
+      },
+      prompt:
+        'Dame algo minimalista por completo. solo blanco y negro. En la portada una imagen, mi nombre, luego directo las obras. Luego crea 2 pestañas a parte. una que sea de BIO y otra de Futuros. Inventa por completo estas últimas 2',
+      works: sampleWorks,
+    })
+
+    expect(res.newConfig.template).toBe('minimal-gallery')
+    expect(res.newConfig.styleTokens.background).toBe('#FFFFFF')
+    expect(res.newConfig.styleTokens.text).toBe('#0A0A0A')
+    expect(res.newConfig.styleTokens.accent).toBe('#111111')
+    expect(res.newConfig.announcementBar?.enabled).toBe(false)
+    expect(res.newConfig.header?.backgroundColor).toBe('#FFFFFF')
+    expect(res.newConfig.header?.layout).toBe('left')
+
+    const home = res.newConfig.pages.find((p) => p.isHome)!
+    expect(home.sections.map((s) => s.type)).toEqual(['cover', 'artworks'])
+    expect(home.sections[0].variant).toBe('full-bleed')
+
+    const slugs = res.newConfig.pages.map((p) => p.slug)
+    expect(slugs).toContain('bio')
+    expect(slugs).toContain('futuros')
+    expect(slugs).not.toContain('nuevos-proyectos')
+  })
 })

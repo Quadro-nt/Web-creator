@@ -7,14 +7,14 @@ import {
   type SiteConfig,
 } from '@/lib/schemas/site-config.schema'
 import type { Artwork } from '@/lib/schemas/works.schema'
-import { AnthropicProvider } from './anthropic-provider'
-import { askAI } from './ask-ai'
+import { runLLMArchitect } from './llm-providers'
 
 export type ArchitectTurnResult = {
   newConfig: SiteConfig
   reply: string
   highlights: string[]
   mode: 'llm' | 'curatorial-engine'
+  providerLabel: string
 }
 
 function summarizeWorksContext(works: Artwork[]) {
@@ -275,7 +275,7 @@ export async function architectSiteFromPrompt(params: {
   const next = JSON.parse(JSON.stringify(params.currentConfig)) as SiteConfig
   const home = next.pages.find((p) => p.isHome) ?? next.pages[0]
   const highlights: string[] = []
-  const { visible, series, mediums } = summarizeWorksContext(params.works)
+  const { visible, series } = summarizeWorksContext(params.works)
   const siteTitle = next.identity.siteTitle || 'Estudio de Arte'
 
   // 1) Requesting a bespoke custom HTML front from scratch (or returning to visual sections)
@@ -294,7 +294,29 @@ export async function architectSiteFromPrompt(params: {
         'Volvimos al modo de secciones visuales del estudio. Tu código HTML sigue guardado por si deseas reactivarlo en cualquier momento.',
       highlights,
       mode: 'curatorial-engine',
+      providerLabel: 'Motor curatorial',
     }
+  }
+
+  // 2) Try real LLM FIRST (Gemini / Claude / OpenAI) whenever any API key is configured
+  try {
+    const llmResult = await runLLMArchitect({
+      currentConfig: next,
+      prompt: rawPrompt,
+      works: params.works,
+      selectedSectionId: params.selectedSectionId,
+    })
+    if (llmResult) {
+      return {
+        newConfig: llmResult.newConfig,
+        reply: llmResult.reply,
+        highlights: llmResult.highlights,
+        mode: 'llm',
+        providerLabel: llmResult.providerLabel,
+      }
+    }
+  } catch {
+    // Fall through cleanly to the deterministic Curatorial Engine so the artist is never blocked
   }
 
   if (
@@ -305,21 +327,23 @@ export async function architectSiteFromPrompt(params: {
     lower.includes('codigo html') ||
     lower.includes('código html')
   ) {
-    const wantsDark = lower.includes('oscur') || lower.includes('nocturn') || lower.includes('berlín') || lower.includes('berlin')
+    const wantsDarkFront =
+      (lower.includes('oscur') || lower.includes('nocturn') || lower.includes('berlín') || lower.includes('berlin')) &&
+      !lower.includes('blanco y negro')
     const bioDraft = craftExtendedCuratorialBio(siteTitle, params.works)
     const bioSec = home?.sections.find((s) => s.type === 'bio')
     if (bioSec && !String(bioSec.content.text ?? '').trim()) {
       bioSec.content.text = bioDraft.bioText
       bioSec.content.discipline = bioDraft.discipline
     }
-    const generated = buildBespokeCargoFrontHtml({ siteTitle, dark: wantsDark })
+    const generated = buildBespokeCargoFrontHtml({ siteTitle, dark: wantsDarkFront })
     next.customFront = {
       enabled: true,
       title: `${siteTitle} — Viewing Room`,
       html: generated.html,
       css: generated.css,
     }
-    if (wantsDark) {
+    if (wantsDarkFront) {
       next.styleTokens.background = '#0B0B0C'
       next.styleTokens.text = '#F4F3EF'
     } else {
@@ -335,11 +359,10 @@ export async function architectSiteFromPrompt(params: {
         'Armé un Front HTML/CSS completo estilo Cargo / Viewing Room conectado en vivo a tus obras de Qatalog. Puedes previsualizarlo, aplicarlo en un clic o editar su código libremente en la pestaña Diseño.',
       highlights,
       mode: 'curatorial-engine',
+      providerLabel: 'Motor curatorial',
     }
   }
 
-  // 2) Try LLM when AI_API_KEY is configured and prompt is not one of the multi-section blueprints
-  const hasAnthropicKey = Boolean(process.env.AI_API_KEY?.trim()) && process.env.NODE_ENV !== 'test'
   const isFullBlueprintRequest =
     lower.includes('desde cero') ||
     lower.includes('desde 0') ||
@@ -349,50 +372,15 @@ export async function architectSiteFromPrompt(params: {
     lower.includes('completa') ||
     lower.includes('viewing room')
 
-  if (hasAnthropicKey && !isFullBlueprintRequest) {
-    try {
-      const provider = new AnthropicProvider()
-      const worksHint =
-        visible.length > 0
-          ? `\nContexto real del catálogo Qatalog (${visible.length} obras; técnicas: ${mediums.join(', ') || 'varias'}; series: ${series.join(', ') || 'general'}): ${visible
-              .slice(0, 8)
-              .map((w) => `${w.title} (${w.year}, ${w.medium})`)
-              .join('; ')}.`
-          : ''
-      const llmRes = await askAI({
-        currentConfig: next,
-        prompt: `${rawPrompt}${worksHint}`,
-        provider,
-        selectedSectionId: params.selectedSectionId,
-      })
-      if (llmRes.newConfig) {
-        return {
-          newConfig: llmRes.newConfig,
-          reply: llmRes.explanation || 'Listo, preparé los cambios sobre tu sitio.',
-          highlights: ['Diseño actualizado con IA contextual sobre tu catálogo'],
-          mode: 'llm',
-        }
-      }
-    } catch {
-      // Fall through cleanly to deterministic Curatorial Engine so the artist is never blocked
-    }
-  }
+  // 3) Deterministic Curatorial & Layout Architect Engine (smart fallback when no LLM API key is set)
+  const wantsMonochrome =
+    lower.includes('blanco y negro') ||
+    lower.includes('blanco & negro') ||
+    lower.includes('b&n') ||
+    lower.includes('monocrom')
 
-  // 3) Deterministic Curatorial & Layout Architect Engine
-  const wantsDark =
-    lower.includes('oscur') ||
-    lower.includes('nocturn') ||
-    lower.includes('inmersiv') ||
-    lower.includes('negro') ||
-    lower.includes('berlín') ||
-    lower.includes('berlin')
-  const wantsEditorial =
-    lower.includes('editorial') ||
-    lower.includes('revista') ||
-    lower.includes('ensayo') ||
-    lower.includes('cálid') ||
-    lower.includes('calid')
   const wantsMinimal =
+    wantsMonochrome ||
     lower.includes('minimal') ||
     lower.includes('blanca') ||
     lower.includes('blanco') ||
@@ -400,14 +388,34 @@ export async function architectSiteFromPrompt(params: {
     lower.includes('zwirner') ||
     lower.includes('galería limpia')
 
+  const wantsEditorial =
+    !wantsMonochrome &&
+    (lower.includes('editorial') ||
+      lower.includes('revista') ||
+      lower.includes('ensayo') ||
+      lower.includes('cálid') ||
+      lower.includes('calid'))
+
+  const wantsDark =
+    !wantsMonochrome &&
+    (lower.includes('oscur') ||
+      lower.includes('nocturn') ||
+      lower.includes('inmersiv') ||
+      lower.includes('fondo negro') ||
+      lower.includes('tema negro') ||
+      lower.includes('modo negro') ||
+      lower.includes('dark') ||
+      lower.includes('berlín') ||
+      lower.includes('berlin'))
+
   const wantsSeparateTabs =
     lower.includes('pestaña') ||
     lower.includes('pestana') ||
     lower.includes('página') ||
     lower.includes('pagina') ||
+    lower.includes('a parte') ||
+    lower.includes('aparte') ||
     lower.includes('secciones aparte') ||
-    lower.includes('otra página') ||
-    lower.includes('otra pagina') ||
     lower.includes('en el menú') ||
     lower.includes('en el menu')
 
@@ -416,28 +424,86 @@ export async function architectSiteFromPrompt(params: {
     lower.includes('imagen grande') ||
     lower.includes('portada grande') ||
     lower.includes('hero grande') ||
-    lower.includes('a pantalla completa')
+    lower.includes('a pantalla completa') ||
+    (lower.includes('portada') && (lower.includes('imagen') || lower.includes('foto') || lower.includes('nombre')))
 
   const wantsDirectWorksOnHome =
     lower.includes('debajo directamente mis obras') ||
     lower.includes('debajo mis obras') ||
     lower.includes('directamente mis obras') ||
-    (lower.includes('en el inicio') && lower.includes('obras'))
+    lower.includes('directo las obras') ||
+    lower.includes('directo mis obras') ||
+    lower.includes('luego las obras') ||
+    lower.includes('luego mis obras') ||
+    ((lower.includes('en el inicio') || lower.includes('portada')) && lower.includes('obras'))
 
   const wantsFutureProjects =
-    lower.includes('proyectos futuros') ||
-    lower.includes('próximos proyectos') ||
-    lower.includes('proximos proyectos') ||
-    lower.includes('futuros proyectos') ||
+    lower.includes('futuros') ||
+    lower.includes('futuras') ||
+    lower.includes('próximos') ||
+    lower.includes('proximos') ||
     (wantsSeparateTabs && lower.includes('proyecto'))
 
-  if (wantsDark) {
+  if (wantsMonochrome || wantsMinimal) {
+    next.template = 'minimal-gallery'
+    next.styleTokens.background = '#FFFFFF'
+    next.styleTokens.text = '#0A0A0A'
+    next.styleTokens.accent = wantsMonochrome ? '#111111' : '#58585F'
+    next.styleTokens.fontPair = 'dm-serif-inter'
+    next.styleTokens.spacing = 'spacious'
+    next.styleTokens.artworkTreatment = 'margin'
+    next.styleTokens.borderRadius = 'none'
+    next.styleTokens.cardBorder = false
+    next.button = {
+      ...next.button,
+      shape: 'square',
+      style: 'outlined',
+    }
+    if (next.announcementBar) {
+      next.announcementBar = { ...next.announcementBar, enabled: false }
+    }
+    next.header = {
+      ...next.header,
+      layout: 'left',
+      backgroundColor: '#FFFFFF',
+      textColor: '#0A0A0A',
+      transparentOverCover: false,
+      showSearchIcon: false,
+      uppercaseLinks: true,
+    }
+    next.footer = {
+      ...(next.footer ?? { enabled: true }),
+      enabled: true,
+      backgroundColor: '#FFFFFF',
+      textColor: '#0A0A0A',
+    }
+    highlights.push(
+      wantsMonochrome
+        ? 'Estética minimalista estricta en blanco y negro (barra de anuncios apagada y encabezado limpio)'
+        : 'Galería Blanca Minimalista estilo Viewing Room contemporáneo'
+    )
+  } else if (wantsDark) {
     next.template = 'immersive'
     next.styleTokens.background = '#0E0E10'
     next.styleTokens.text = '#F4F3EF'
     next.styleTokens.accent = '#D4A373'
     next.styleTokens.fontPair = 'cormorant-jost'
     next.styleTokens.artworkTreatment = 'bleed'
+    if (next.announcementBar) {
+      next.announcementBar = { ...next.announcementBar, enabled: false }
+    }
+    next.header = {
+      ...next.header,
+      layout: 'left',
+      backgroundColor: '#0E0E10',
+      textColor: '#F4F3EF',
+    }
+    next.footer = {
+      ...(next.footer ?? { enabled: true }),
+      enabled: true,
+      backgroundColor: '#0E0E10',
+      textColor: '#F4F3EF',
+    }
     highlights.push('Atmósfera oscura inmersiva (Viewing Room nocturno)')
   } else if (wantsEditorial) {
     next.template = 'editorial'
@@ -448,7 +514,7 @@ export async function architectSiteFromPrompt(params: {
     next.styleTokens.spacing = 'spacious'
     next.styleTokens.artworkTreatment = 'frame'
     highlights.push('Arquitectura Editorial con tipografía serif de publicación')
-  } else if (wantsMinimal || isFullBlueprintRequest) {
+  } else if (isFullBlueprintRequest) {
     next.template = 'minimal-gallery'
     next.styleTokens.background = '#FFFFFF'
     next.styleTokens.text = '#111111'
@@ -456,32 +522,20 @@ export async function architectSiteFromPrompt(params: {
     next.styleTokens.fontPair = 'dm-serif-inter'
     next.styleTokens.spacing = 'spacious'
     next.styleTokens.artworkTreatment = 'margin'
-    if (lower.includes('completamente minimal') || lower.includes('muy minimal') || wantsMinimal) {
-      if (next.announcementBar) {
-        next.announcementBar.enabled = false
-      }
-      next.header = {
-        ...next.header,
-        layout: 'minimal',
-        backgroundColor: '#FFFFFF',
-        textColor: '#111111',
-        transparentOverCover: wantsBigPhotoHero,
-      }
-    }
     highlights.push('Galería Blanca Minimalista estilo Viewing Room contemporáneo')
   }
 
-  function upsertNavPage(pageSpec: PageConfig) {
-    const idx = next.pages.findIndex((p) => p.slug === pageSpec.slug)
+  function upsertNavPage(pageSpec: PageConfig, targetPages: PageConfig[]) {
+    const idx = targetPages.findIndex((p) => p.slug === pageSpec.slug)
     if (idx >= 0) {
-      next.pages[idx] = { ...next.pages[idx], ...pageSpec, isHome: false, showInNav: true }
+      targetPages[idx] = { ...targetPages[idx], ...pageSpec, isHome: false, showInNav: true }
     } else {
-      next.pages.push({ ...pageSpec, isHome: false, showInNav: true })
+      targetPages.push({ ...pageSpec, isHome: false, showInNav: true })
     }
     next.navigation = { ...next.navigation, type: 'top' }
   }
 
-  if (wantsSeparateTabs && home) {
+  if ((wantsSeparateTabs || wantsBigPhotoHero || wantsDirectWorksOnHome) && home) {
     if (next.customFront) next.customFront.enabled = false
     const { bioText, quote, discipline } = craftExtendedCuratorialBio(siteTitle, params.works)
     const heroImg = next.identity.coverImageUrl || visible[0]?.images[0]
@@ -522,167 +576,226 @@ export async function architectSiteFromPrompt(params: {
           },
         },
       ]
-      highlights.push('Inicio limpio: foto grande a sangre con tu nombre y tus obras directamente debajo')
+      highlights.push('Portada limpia con imagen grande, tu nombre y tus obras directamente debajo')
     }
 
-    const wantsBioTab =
-      lower.includes('bio') ||
-      lower.includes('biograf') ||
-      lower.includes('acerca') ||
-      lower.includes('sobre mí') ||
-      lower.includes('sobre mi')
+    if (wantsSeparateTabs) {
+      const requestedTabs: PageConfig[] = []
+      const wantsBioTab =
+        lower.includes('bio') ||
+        lower.includes('biograf') ||
+        lower.includes('acerca') ||
+        lower.includes('sobre mí') ||
+        lower.includes('sobre mi')
 
-    if (wantsBioTab) {
-      upsertNavPage({
-        slug: 'bio',
-        title: 'Biografía',
-        navLabel: 'Bio',
-        isHome: false,
-        showInNav: true,
-        sections: [
+      if (wantsBioTab) {
+        upsertNavPage(
           {
-            id: createUniqueSectionId('bio'),
-            type: 'bio',
-            variant: 'split',
-            visible: true,
-            content: {
-              heading: 'Biografía',
-              discipline,
-              text: bioText,
-              quote,
-            },
-          },
-          {
-            id: createUniqueSectionId('statement'),
-            type: 'statement',
-            variant: 'editorial',
-            visible: true,
-            content: {
-              eyebrow: 'Declaración artística',
-              quote,
-              author: siteTitle,
-            },
-            style: { colorScheme: 'soft', padding: 'md' },
-          },
-        ],
-      })
-      highlights.push('Pestaña «Bio» creada en el menú con biografía curatorial extensa y statement')
-    }
-
-    if (wantsFutureProjects) {
-      upsertNavPage({
-        slug: 'proyectos-futuros',
-        title: 'Proyectos futuros',
-        navLabel: 'Proyectos futuros',
-        isHome: false,
-        showInNav: true,
-        sections: [
-          {
-            id: createUniqueSectionId('feature-split'),
-            type: 'feature-split',
-            variant: 'image-right',
-            visible: true,
-            content: {
-              eyebrow: 'En desarrollo',
-              heading: 'Proyectos futuros',
-              body: `Investigaciones en curso, residencias, exhibiciones por inaugurar y encargos espaciales que ${siteTitle} está desarrollando actualmente en taller.\n\nEdita cada hito desde el panel de la derecha para anunciar fechas, colaboradores o abrir listas de interés privado.`,
-              ctaText: 'Consultar proyectos',
-              ctaHref: '#cta-proyectos',
-              ...(heroImg ? { imageUrl: heroImg } : {}),
-            },
-          },
-          {
-            id: createUniqueSectionId('exhibitions'),
-            type: 'exhibitions',
-            variant: 'timeline',
-            visible: true,
-            content: {
-              heading: 'Agenda y próximas series',
-              exhibitions: [
-                {
-                  year: new Date().getFullYear() + 1,
-                  title: 'Nueva serie en preparación en taller',
-                  place: 'Próxima inauguración · Fecha por confirmar',
-                  kind: 'Próxima',
+            slug: 'bio',
+            title: 'Biografía',
+            navLabel: 'Bio',
+            isHome: false,
+            showInNav: true,
+            sections: [
+              {
+                id: createUniqueSectionId('bio'),
+                type: 'bio',
+                variant: 'split',
+                visible: true,
+                content: {
+                  heading: 'Biografía',
+                  discipline,
+                  location: 'Lima, Perú · Archivo abierto',
+                  text: bioText,
+                  quote,
+                  ...(heroImg ? { imageUrl: heroImg } : {}),
                 },
-                {
-                  year: new Date().getFullYear(),
-                  title: 'Proyecto colaborativo y residencias',
-                  place: 'Estudio abierto / Archivo en proceso',
-                  kind: 'En curso',
+              },
+              {
+                id: createUniqueSectionId('statement'),
+                type: 'statement',
+                variant: 'editorial',
+                visible: true,
+                content: {
+                  eyebrow: 'Declaración artística',
+                  quote,
+                  author: siteTitle,
                 },
-              ],
-            },
-          },
-          {
-            id: createUniqueSectionId('cta'),
-            type: 'cta',
-            variant: 'split',
-            visible: true,
-            content: {
-              title: 'Colaboraciones, exhibiciones y encargos',
-              description:
-                '¿Te interesa participar, curar o recibir el dossier anticipado de los próximos proyectos?',
-              buttonText: 'Escribir al estudio',
-              status: 'open',
-            },
-          },
-        ],
-      })
-      highlights.push('Pestaña «Proyectos futuros» creada en el menú con agenda y bloque de colaboraciones')
-    }
-
-    if (lower.includes('exposic') || lower.includes('cv') || lower.includes('trayectoria')) {
-      upsertNavPage({
-        slug: 'exposiciones',
-        title: 'Exposiciones',
-        navLabel: 'Exposiciones',
-        isHome: false,
-        showInNav: true,
-        sections: [
-          {
-            id: createUniqueSectionId('exhibitions'),
-            type: 'exhibitions',
-            variant: 'timeline',
-            visible: true,
-            content: {
-              heading: 'Exposiciones y trayectoria',
-              exhibitions: [
-                {
-                  year: new Date().getFullYear(),
-                  title: 'Muestra individual / Estudio abierto',
-                  place: 'Lima, Perú',
-                  kind: 'Individual',
+                style: { colorScheme: 'soft', padding: 'md' },
+              },
+              {
+                id: createUniqueSectionId('exhibitions'),
+                type: 'exhibitions',
+                variant: 'timeline',
+                visible: true,
+                content: {
+                  heading: 'Trayectoria seleccionada',
+                  exhibitions: [
+                    {
+                      year: new Date().getFullYear(),
+                      title: 'Estudio Abierto & Archivo Reciente',
+                      place: 'Lima, Perú',
+                      kind: 'Individual',
+                    },
+                    {
+                      year: new Date().getFullYear() - 1,
+                      title: 'Materia y Silencio — Muestra Colectiva',
+                      place: 'Espacio Contemporáneo Independiente',
+                      kind: 'Colectiva',
+                    },
+                  ],
                 },
-              ],
-            },
+              },
+            ],
           },
-        ],
-      })
-      highlights.push('Pestaña «Exposiciones» creada en el menú principal')
-    }
+          requestedTabs
+        )
+        highlights.push('Pestaña «Bio» creada con biografía curatorial, declaración artística y trayectoria')
+      }
 
-    if (lower.includes('contacto')) {
-      upsertNavPage({
-        slug: 'contacto',
-        title: 'Contacto',
-        navLabel: 'Contacto',
-        isHome: false,
-        showInNav: true,
-        sections: [
+      if (wantsFutureProjects) {
+        const useShortTitle =
+          lower.includes('de futuros') ||
+          lower.includes('otra de futuros') ||
+          !lower.includes('proyectos futuros')
+        const tabLabel = useShortTitle ? 'Futuros' : 'Proyectos futuros'
+        const tabSlug = useShortTitle ? 'futuros' : 'proyectos-futuros'
+
+        upsertNavPage(
           {
-            id: createUniqueSectionId('contact'),
-            type: 'contact',
-            variant: 'split',
-            visible: true,
-            content: {
-              heading: 'Contacto',
-              intro: 'Consultas de coleccionistas, galerías, prensa y proyectos a medida.',
-            },
+            slug: tabSlug,
+            title: tabLabel,
+            navLabel: tabLabel,
+            isHome: false,
+            showInNav: true,
+            sections: [
+              {
+                id: createUniqueSectionId('feature-split'),
+                type: 'feature-split',
+                variant: 'image-right',
+                visible: true,
+                content: {
+                  eyebrow: 'En desarrollo en taller',
+                  heading: tabLabel,
+                  body: `Próximas series, investigaciones espaciales, residencias y colaboraciones arquitectónicas que ${siteTitle} prepara para la temporada ${new Date().getFullYear()}–${new Date().getFullYear() + 1}.\n\nCada proyecto se desarrolla en diálogo directo con el espacio y los coleccionistas, con acceso anticipado a dossieres y visitas privadas al taller.`,
+                  ctaText: 'Solicitar dossier anticipado',
+                  ctaHref: '#cta-futuros',
+                  ...(heroImg ? { imageUrl: heroImg } : {}),
+                },
+              },
+              {
+                id: createUniqueSectionId('exhibitions'),
+                type: 'exhibitions',
+                variant: 'timeline',
+                visible: true,
+                content: {
+                  heading: 'Agenda de próximos proyectos',
+                  exhibitions: [
+                    {
+                      year: new Date().getFullYear() + 1,
+                      title: 'Nueva serie monocroma de gran formato',
+                      place: 'Muestra individual · Inauguración por anunciar',
+                      kind: 'Próxima',
+                    },
+                    {
+                      year: new Date().getFullYear() + 1,
+                      title: 'Edición limitada y libro de taller',
+                      place: 'Publicación independiente · Tiraje numerado',
+                      kind: 'Edición',
+                    },
+                    {
+                      year: new Date().getFullYear(),
+                      title: 'Residencia e intervención en espacio arquitectónico',
+                      place: 'Proyecto en curso · Visitas con cita',
+                      kind: 'En curso',
+                    },
+                  ],
+                },
+              },
+              {
+                id: 'cta-futuros',
+                type: 'cta',
+                variant: 'split',
+                visible: true,
+                content: {
+                  title: 'Colaboraciones, exhibiciones y obras por encargo',
+                  description:
+                    '¿Eres curador, galería, arquitecto o coleccionista interesado en acceder antes de la inauguración?',
+                  buttonText: 'Escribir al estudio',
+                  status: 'open',
+                },
+              },
+            ],
           },
-        ],
-      })
-      highlights.push('Pestaña «Contacto» creada en el menú principal')
+          requestedTabs
+        )
+        highlights.push(`Pestaña «${tabLabel}» creada con proyecto curatorial, agenda y botón de contacto`)
+      }
+
+      if (lower.includes('exposic') || lower.includes('cv') || lower.includes('trayectoria')) {
+        upsertNavPage(
+          {
+            slug: 'exposiciones',
+            title: 'Exposiciones',
+            navLabel: 'Exposiciones',
+            isHome: false,
+            showInNav: true,
+            sections: [
+              {
+                id: createUniqueSectionId('exhibitions'),
+                type: 'exhibitions',
+                variant: 'timeline',
+                visible: true,
+                content: {
+                  heading: 'Exposiciones y trayectoria',
+                  exhibitions: [
+                    {
+                      year: new Date().getFullYear(),
+                      title: 'Muestra individual / Estudio abierto',
+                      place: 'Lima, Perú',
+                      kind: 'Individual',
+                    },
+                  ],
+                },
+              },
+            ],
+          },
+          requestedTabs
+        )
+        highlights.push('Pestaña «Exposiciones» creada en el menú principal')
+      }
+
+      if (lower.includes('contacto')) {
+        upsertNavPage(
+          {
+            slug: 'contacto',
+            title: 'Contacto',
+            navLabel: 'Contacto',
+            isHome: false,
+            showInNav: true,
+            sections: [
+              {
+                id: createUniqueSectionId('contact'),
+                type: 'contact',
+                variant: 'split',
+                visible: true,
+                content: {
+                  heading: 'Contacto',
+                  intro: 'Consultas de coleccionistas, galerías, prensa y proyectos a medida.',
+                },
+              },
+            ],
+          },
+          requestedTabs
+        )
+        highlights.push('Pestaña «Contacto» creada en el menú principal')
+      }
+
+      if (requestedTabs.length > 0) {
+        // Replace stale non-home tabs when user explicitly asked to create specific tabs
+        next.pages = [home, ...requestedTabs]
+        next.navigation = { ...next.navigation, type: 'top' }
+      }
     }
   } else if (isFullBlueprintRequest && home) {
     if (next.customFront) next.customFront.enabled = false
@@ -995,8 +1108,9 @@ export async function architectSiteFromPrompt(params: {
   const validated = SiteConfigSchema.parse(normalizeSiteConfig(next))
   return {
     newConfig: validated,
-    reply: `Preparé una vista previa en el lienzo: ${highlights.join(' · ')}. Revisa cómo luce y pulsa «Aplicar cambio» si quieres conservarlo.`,
+    reply: `Preparé una vista previa en el lienzo: ${highlights.join(' · ')}. Cambia entre las pestañas en la barra superior para revisar cada página y pulsa «Aplicar cambio» si quieres conservarlo.`,
     highlights,
     mode: 'curatorial-engine',
+    providerLabel: 'Motor curatorial',
   }
 }

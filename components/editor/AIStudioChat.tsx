@@ -17,10 +17,12 @@ type ChatMessage = {
   role: 'assistant' | 'user'
   text: string
   highlights?: string[]
+  providerLabel?: string
 }
 
 type Props = {
   currentConfig: SiteConfig
+  previewConfig?: SiteConfig | null
   works: Artwork[]
   artistSlug: string
   editorToken?: string
@@ -55,6 +57,7 @@ const STARTER_BLUEPRINTS: Array<{ label: string; prompt: string }> = [
 
 export default function AIStudioChat({
   currentConfig,
+  previewConfig,
   works,
   artistSlug,
   editorToken,
@@ -74,11 +77,13 @@ export default function AIStudioChat({
     },
   ])
   const [prompt, setPrompt] = useState('')
-  const [pendingConfig, setPendingConfig] = useState<SiteConfig | null>(null)
+  const [localPendingConfig, setLocalPendingConfig] = useState<SiteConfig | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const abortRef = useRef<AbortController | null>(null)
   const messagesEndRef = useRef<HTMLDivElement | null>(null)
+
+  const pendingConfig = previewConfig !== undefined ? previewConfig : localPendingConfig
 
   useEffect(() => {
     return () => {
@@ -138,6 +143,7 @@ export default function AIStudioChat({
           newConfig: SiteConfig
           reply: string
           highlights: string[]
+          providerLabel?: string
         }
       }
       if (!res.ok || !data.ok || !data.result) {
@@ -145,7 +151,7 @@ export default function AIStudioChat({
       }
       if (controller.signal.aborted) return
 
-      setPendingConfig(data.result.newConfig)
+      setLocalPendingConfig(data.result.newConfig)
       onPreviewChange?.(data.result.newConfig)
       setMessages((prev) => [
         ...prev,
@@ -154,6 +160,7 @@ export default function AIStudioChat({
           role: 'assistant',
           text: data.result!.reply,
           highlights: data.result!.highlights,
+          providerLabel: data.result!.providerLabel,
         },
       ])
     } catch (err) {
@@ -170,7 +177,7 @@ export default function AIStudioChat({
   function handleApply() {
     if (!pendingConfig) return
     onApply(pendingConfig)
-    setPendingConfig(null)
+    setLocalPendingConfig(null)
     onPreviewChange?.(null)
     setMessages((prev) => [
       ...prev,
@@ -183,7 +190,7 @@ export default function AIStudioChat({
   }
 
   function handleDiscard() {
-    setPendingConfig(null)
+    setLocalPendingConfig(null)
     onPreviewChange?.(null)
   }
 
@@ -247,6 +254,11 @@ export default function AIStudioChat({
                     <li key={idx}>{h}</li>
                   ))}
                 </ul>
+              )}
+              {msg.providerLabel && (
+                <div style={{ marginTop: '0.35rem', fontSize: '0.64rem', opacity: 0.62 }}>
+                  Motor: {msg.providerLabel}
+                </div>
               )}
             </div>
           ))}

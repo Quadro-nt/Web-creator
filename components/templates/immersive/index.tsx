@@ -26,6 +26,7 @@ type Props = {
   artistSlug: string
   inPreview?: boolean
   onSelectChrome?: (target: 'announcement' | 'header' | 'footer') => void
+  onNavigatePage?: (pageSlug: string) => void
   renderSectionWrapper?: (section: SectionConfig, children: ReactNode, index: number) => ReactNode
 }
 
@@ -36,6 +37,7 @@ export default function ImmersiveTemplate({
   artistSlug,
   inPreview = false,
   onSelectChrome,
+  onNavigatePage,
   renderSectionWrapper,
 }: Props) {
   const tokenCss = generateTokenStyles(config, '.qs-site-root')
@@ -214,6 +216,7 @@ export default function ImmersiveTemplate({
               artistSlug={artistSlug}
               inPreview={inPreview}
               onSelectChrome={onSelectChrome}
+              onNavigatePage={onNavigatePage}
             />
           )}
         </div>

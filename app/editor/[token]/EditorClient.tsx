@@ -448,9 +448,22 @@ export default function EditorClient({
     (next: SiteConfig) => {
       setConfig(next)
       setAiPreviewConfig(null)
+      const exists = next.pages.some((p) => p.slug === activePageId)
+      if (!exists) {
+        const home = next.pages.find((p) => p.isHome) ?? next.pages[0]
+        if (home) setActivePageId(home.slug)
+      }
     },
-    [setConfig]
+    [activePageId, setConfig]
   )
+
+  const handleAiPreviewChange = useCallback((nextPreview: SiteConfig | null) => {
+    setAiPreviewConfig(nextPreview)
+    if (nextPreview) {
+      const home = nextPreview.pages.find((p) => p.isHome) ?? nextPreview.pages[0]
+      if (home) setActivePageId(home.slug)
+    }
+  }, [])
 
   function openMediaPicker(initialUrl: string, onSelect: (url: string) => void) {
     setMediaPicker({ open: true, initialUrl, onSelect })
@@ -1060,13 +1073,14 @@ export default function EditorClient({
               {aiEnabled && leftTab === 'ai' && (
                 <AIStudioChat
                   currentConfig={config}
+                  previewConfig={aiPreviewConfig}
                   works={works}
                   artistSlug={artistSlug}
                   editorToken={editorToken}
                   selectedSectionId={selectedSectionId}
                   selectedSection={selectedSection}
                   onApply={handleAiApply}
-                  onPreviewChange={setAiPreviewConfig}
+                  onPreviewChange={handleAiPreviewChange}
                 />
               )}
             </div>
@@ -1140,9 +1154,8 @@ export default function EditorClient({
                 onClick={(e) => e.stopPropagation()}
                 style={{
                   display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  gap: '0.75rem',
+                  flexDirection: 'column',
+                  gap: '0.45rem',
                   padding: '0.55rem 1rem',
                   background: STUDIO_COLORS.accent,
                   color: '#ffffff',
@@ -1150,33 +1163,79 @@ export default function EditorClient({
                   fontWeight: 600,
                 }}
               >
-                <span>Vista previa de propuesta IA — revisa el resultado antes de confirmar</span>
-                <div style={{ display: 'flex', gap: '0.4rem' }}>
-                  <button
-                    type="button"
-                    onClick={() => handleAiApply(aiPreviewConfig)}
-                    style={{
-                      ...studioPrimaryBtn,
-                      background: '#ffffff',
-                      color: STUDIO_COLORS.accent,
-                      borderColor: '#ffffff',
-                    }}
-                  >
-                    Aplicar cambio
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setAiPreviewConfig(null)}
-                    style={{
-                      ...studioSecondaryBtn,
-                      background: 'transparent',
-                      color: '#ffffff',
-                      borderColor: 'rgba(255,255,255,0.5)',
-                    }}
-                  >
-                    Salir de vista previa
-                  </button>
+                <div
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: '0.75rem',
+                    flexWrap: 'wrap',
+                  }}
+                >
+                  <span>Vista previa de propuesta IA — revisa cada pestaña antes de confirmar</span>
+                  <div style={{ display: 'flex', gap: '0.4rem' }}>
+                    <button
+                      type="button"
+                      onClick={() => handleAiApply(aiPreviewConfig)}
+                      style={{
+                        ...studioPrimaryBtn,
+                        background: '#ffffff',
+                        color: STUDIO_COLORS.accent,
+                        borderColor: '#ffffff',
+                      }}
+                    >
+                      Aplicar cambio
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setAiPreviewConfig(null)}
+                      style={{
+                        ...studioSecondaryBtn,
+                        background: 'transparent',
+                        color: '#ffffff',
+                        borderColor: 'rgba(255,255,255,0.5)',
+                      }}
+                    >
+                      Salir de vista previa
+                    </button>
+                  </div>
                 </div>
+
+                {aiPreviewConfig.pages.length > 1 && (
+                  <div
+                    role="tablist"
+                    aria-label="Páginas en la propuesta IA"
+                    style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', flexWrap: 'wrap' }}
+                  >
+                    <span style={{ fontSize: '0.7rem', opacity: 0.85, fontWeight: 500 }}>
+                      Ver página:
+                    </span>
+                    {aiPreviewConfig.pages.map((p) => {
+                      const active = effectiveActivePage?.slug === p.slug
+                      return (
+                        <button
+                          key={p.slug}
+                          type="button"
+                          role="tab"
+                          aria-selected={active}
+                          onClick={() => setActivePageId(p.slug)}
+                          style={{
+                            border: '1px solid rgba(255,255,255,0.55)',
+                            borderRadius: '9999px',
+                            padding: '0.18rem 0.65rem',
+                            fontSize: '0.72rem',
+                            fontWeight: 600,
+                            cursor: 'pointer',
+                            background: active ? '#ffffff' : 'rgba(255,255,255,0.14)',
+                            color: active ? STUDIO_COLORS.accent : '#ffffff',
+                          }}
+                        >
+                          {p.navLabel ?? p.title}
+                        </button>
+                      )
+                    })}
+                  </div>
+                )}
               </div>
             )}
 
@@ -1192,6 +1251,7 @@ export default function EditorClient({
                   artistSlug={artistSlug}
                   viewport={viewport}
                   onSelectChrome={aiPreviewConfig ? undefined : selectChrome}
+                  onNavigatePage={(slug) => setActivePageId(slug)}
                   renderSectionWrapper={
                     aiPreviewConfig
                       ? undefined
