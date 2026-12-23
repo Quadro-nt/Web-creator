@@ -108,6 +108,15 @@ describe('BuyButton', () => {
       expect(waLink.getAttribute('href')).toContain('https://wa.me/51987654321?text=')
     })
 
+    it('upgrades legacy "Consultar obra" buyText to "Comprar ahora" on priced artworks', () => {
+      const config: SiteConfig = {
+        ...defaultSiteConfig,
+        button: { shape: 'square', style: 'outlined', buyText: 'Consultar obra' },
+      }
+      render(<BuyButton artwork={baseArtwork} artistSlug="luna-vega" config={config} />)
+      expect(screen.getByRole('button', { name: 'Comprar ahora' })).toBeTruthy()
+    })
+
     it('falls back through footer.whatsapp, contact section, and env var', () => {
       delete process.env.NEXT_PUBLIC_WHATSAPP_NUMBER
       const footerConfig: SiteConfig = {
