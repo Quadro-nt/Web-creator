@@ -20,7 +20,9 @@ async function fetchWorks(artistSlug: string): Promise<Artwork[]> {
   if (!isSafeArtistSlug(artistSlug)) return []
   try {
     const content = await readFile(worksPath(artistSlug), 'utf-8')
-    const parsed = WorksFileSchema.parse(JSON.parse(content))
+    const raw: unknown = JSON.parse(content)
+    // Onboarding writes a bare `[]`; saveWorks writes `{ artistSlug, works }`. Accept both.
+    const parsed = WorksFileSchema.parse(Array.isArray(raw) ? { artistSlug, works: raw } : raw)
     return parsed.works
   } catch (err) {
     if (isFileNotFound(err)) return []
