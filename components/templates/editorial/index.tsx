@@ -9,6 +9,7 @@ import ExtraSection from '@/components/templates/shared/ExtraSections'
 import SectionSurface from '@/components/templates/shared/SectionSurface'
 import SiteFooter from '@/components/templates/shared/SiteFooter'
 import SiteHeader from '@/components/templates/shared/SiteHeader'
+import CustomFrontRenderer from '@/components/templates/shared/CustomFrontRenderer'
 import { isExtraSectionType } from '@/components/templates/shared/template-helpers'
 import Nav from './nav'
 import Cover from './sections/cover'
@@ -38,6 +39,21 @@ export default function EditorialTemplate({
 }: Props) {
   const tokenCss = generateTokenStyles(config, '.qs-site-root')
   const visibleSections = page.sections.filter((s) => s.visible)
+  const fallbackCoverImg = works.find((w) => !w.hiddenFromWeb && w.images[0])?.images[0]
+
+  if (config.customFront?.enabled && config.customFront.html.trim().length > 0) {
+    return (
+      <CustomFrontRenderer
+        html={config.customFront.html}
+        css={config.customFront.css}
+        title={config.customFront.title}
+        config={config}
+        works={works}
+        artistSlug={artistSlug}
+        fullPage
+      />
+    )
+  }
 
   const editorialCss = `
     .qs-editorial-dialect h1 { font-size: clamp(2.5rem, 7vw, 5.25rem); line-height: 1.02; letter-spacing: -0.02em; }
@@ -69,7 +85,7 @@ export default function EditorialTemplate({
         case 'cover':
           inner = (
             <div id={section.id}>
-              <Cover section={section} config={config} />
+              <Cover section={section} config={config} fallbackImageUrl={fallbackCoverImg} />
             </div>
           )
           break

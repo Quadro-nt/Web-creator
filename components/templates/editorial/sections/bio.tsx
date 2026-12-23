@@ -1,7 +1,7 @@
 ﻿import Image from 'next/image'
 import type { SectionConfig, SiteConfig } from '@/lib/schemas/site-config.schema'
 import { ContentWrapper } from '@/components/ContentWrapper'
-import { sanitizeExternalUrl } from '@/components/templates/shared/template-helpers'
+import { sanitizeExternalUrl, sanitizeHref } from '@/components/templates/shared/template-helpers'
 
 
 type Props = {
@@ -12,8 +12,31 @@ type Props = {
 export default function Bio({ section, config }: Props) {
   const heading = (section.content.heading as string) || 'Sobre el artista'
   const text = (section.content.text as string) ?? ''
+  const quote = (section.content.quote as string)?.trim() || ''
+  const discipline = (section.content.discipline as string)?.trim() || ''
+  const location = (section.content.location as string)?.trim() || ''
+  const cvUrl = sanitizeHref(section.content.cvUrl)
+  const cvLabel = (section.content.cvLabel as string)?.trim() || 'Descargar CV / Dossier ↗'
+  const metaLine = [discipline, location].filter(Boolean).join(' · ')
   const photoUrl = sanitizeExternalUrl(section.content.photoUrl) ?? ''
   const width = config?.sizes.contentWidth ?? 'full'
+
+  const extras = (
+    <>
+      {quote && (
+        <blockquote style={{ margin: '1.75rem 0 0', paddingLeft: '1.25rem', borderLeft: '3px solid var(--color-accent)', fontFamily: 'var(--qs-font-heading)', fontSize: 'var(--text-xl)', fontStyle: 'italic', lineHeight: 1.5 }}>
+          “{quote}”
+        </blockquote>
+      )}
+      {cvUrl && (
+        <div style={{ marginTop: '1.5rem' }}>
+          <a href={cvUrl} target="_blank" rel="noopener noreferrer" style={{ display: 'inline-block', padding: '0.6rem 1.25rem', border: '1px solid var(--qs-border)', color: 'inherit', textDecoration: 'none', fontSize: 'var(--text-xs)', letterSpacing: '0.16em', textTransform: 'uppercase', fontWeight: 600 }}>
+            {cvLabel}
+          </a>
+        </div>
+      )}
+    </>
+  )
 
   if (section.variant === 'with-photo' || section.variant === 'split') {
     return (
@@ -56,9 +79,11 @@ export default function Bio({ section, config }: Props) {
               >
                 {heading}
               </h2>
+              {metaLine && <p style={{ margin: '0 0 0.65rem', fontSize: 'var(--text-xs)', letterSpacing: '0.2em', textTransform: 'uppercase', opacity: 0.6 }}>{metaLine}</p>}
               <p style={{ fontSize: 'var(--text-base)', lineHeight: 1.85, whiteSpace: 'pre-line', margin: 0, opacity: 0.85 }}>
                 {text}
               </p>
+              {extras}
             </div>
           </div>
         </ContentWrapper>

@@ -1,4 +1,9 @@
-import { SECTION_TYPES, SiteConfigSchema, type SiteConfig } from '@/lib/schemas/site-config.schema'
+import {
+  normalizeSiteConfig,
+  SECTION_TYPES,
+  SiteConfigSchema,
+  type SiteConfig,
+} from '@/lib/schemas/site-config.schema'
 import type { AIProvider } from './provider'
 
 export type AISuggestion = {
@@ -19,7 +24,7 @@ const SCHEMA_SUMMARY = {
     'sizes',
     'animations',
     'navigation',
-    'sections',
+    'pages',
     'identity',
   ],
   properties: {
@@ -144,7 +149,7 @@ export async function askAI(params: {
     schema,
   })
 
-  const parsed = SiteConfigSchema.safeParse(response.newConfig)
+  const parsed = SiteConfigSchema.safeParse(normalizeSiteConfig(response.newConfig))
   if (!parsed.success) {
     return {
       newConfig: null,

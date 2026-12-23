@@ -7,15 +7,18 @@ import { sanitizeExternalUrl, sanitizeHref } from '@/components/templates/shared
 type Props = {
   section: SectionConfig
   config: SiteConfig
+  fallbackImageUrl?: string
 }
 
-export default function Cover({ section, config }: Props) {
+export default function Cover({ section, config, fallbackImageUrl }: Props) {
   const headline = (section.content.headline as string)?.trim() || config.identity.siteTitle
   const subtitle = (section.content.subtitle as string)?.trim() || ''
   const ctaText = (section.content.ctaText as string)?.trim() || ''
   const ctaHref = sanitizeHref(section.content.ctaHref) ?? '#artworks'
   const coverImageUrl =
-    sanitizeExternalUrl(section.content.imageUrl) ?? config.identity.coverImageUrl
+    sanitizeExternalUrl(section.content.imageUrl) ??
+    config.identity.coverImageUrl ??
+    sanitizeExternalUrl(fallbackImageUrl)
 
   const ctaButton = ctaText ? (
     <div style={{ marginTop: '1.75rem' }}>

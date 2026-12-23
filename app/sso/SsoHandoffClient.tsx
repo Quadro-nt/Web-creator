@@ -125,9 +125,15 @@ export function SsoHandoffClient({
       )}
 
       <div className="space-y-3">
+        <a
+          href={`${hubUrl.replace(/\/+$/, '')}/api/sso/sites_handoff.php?next=${encodeURIComponent(nextPath)}`}
+          className="flex w-full items-center justify-center rounded-xl bg-[#0E0706] px-4 py-2.5 text-sm font-medium text-white transition hover:bg-[#2A2422]"
+        >
+          Continuar desde Qatalog →
+        </a>
         <Link
           href={loginHref}
-          className="flex w-full items-center justify-center rounded-xl bg-[#0E0706] px-4 py-2.5 text-sm font-medium text-white transition hover:bg-[#2A2422]"
+          className="flex w-full items-center justify-center rounded-xl border border-[#E4E4E7] bg-white px-4 py-2.5 text-sm font-medium text-[#0E0706] transition hover:border-[#0E0706]"
         >
           Ingresar con correo
         </Link>

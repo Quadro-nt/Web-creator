@@ -70,7 +70,7 @@ export default function EditorialContactForm({ email, siteTitle }: Props) {
             border: 'none',
             borderBottom: '1px solid currentColor',
             background: 'transparent',
-            color: 'var(--color-bg)',
+            color: 'inherit',
             fontSize: 'var(--text-base)',
           }}
         />
@@ -102,7 +102,7 @@ export default function EditorialContactForm({ email, siteTitle }: Props) {
             border: 'none',
             borderBottom: '1px solid currentColor',
             background: 'transparent',
-            color: 'var(--color-bg)',
+            color: 'inherit',
             fontSize: 'var(--text-base)',
           }}
         />
@@ -135,7 +135,7 @@ export default function EditorialContactForm({ email, siteTitle }: Props) {
             border: 'none',
             borderBottom: '1px solid currentColor',
             background: 'transparent',
-            color: 'var(--color-bg)',
+            color: 'inherit',
             fontSize: 'var(--text-base)',
             resize: 'none',
           }}

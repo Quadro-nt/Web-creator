@@ -1,7 +1,7 @@
 ﻿import Image from 'next/image'
 import type { SectionConfig, SiteConfig } from '@/lib/schemas/site-config.schema'
 import { ContentWrapper } from '@/components/ContentWrapper'
-import { sanitizeExternalUrl } from '@/components/templates/shared/template-helpers'
+import { sanitizeExternalUrl, sanitizeHref } from '@/components/templates/shared/template-helpers'
 
 
 type Props = {
@@ -12,8 +12,31 @@ type Props = {
 export default function ImmersiveBio({ section, config }: Props) {
   const heading = (section.content.heading as string) || 'Sobre el artista'
   const text = (section.content.text as string) ?? ''
+  const quote = (section.content.quote as string)?.trim() || ''
+  const discipline = (section.content.discipline as string)?.trim() || ''
+  const location = (section.content.location as string)?.trim() || ''
+  const cvUrl = sanitizeHref(section.content.cvUrl)
+  const cvLabel = (section.content.cvLabel as string)?.trim() || 'Descargar CV / Dossier ↗'
+  const metaLine = [discipline, location].filter(Boolean).join(' · ')
   const photoUrl = sanitizeExternalUrl(section.content.photoUrl) ?? ''
   const width = config?.sizes.contentWidth ?? 'full'
+
+  const extras = (
+    <>
+      {quote && (
+        <blockquote style={{ margin: '1.75rem 0 0', paddingLeft: '1.25rem', borderLeft: '1px solid var(--color-accent)', fontFamily: 'var(--qs-font-heading)', fontSize: 'var(--text-xl)', fontStyle: 'italic', lineHeight: 1.55, opacity: 0.92 }}>
+          “{quote}”
+        </blockquote>
+      )}
+      {cvUrl && (
+        <div style={{ marginTop: '1.5rem' }}>
+          <a href={cvUrl} target="_blank" rel="noopener noreferrer" style={{ display: 'inline-block', padding: '0.6rem 1.25rem', border: '1px solid var(--color-accent)', color: 'var(--color-accent)', textDecoration: 'none', fontSize: '0.72rem', letterSpacing: '0.2em', textTransform: 'uppercase' }}>
+            {cvLabel}
+          </a>
+        </div>
+      )}
+    </>
+  )
 
   if (section.variant === 'with-photo' || section.variant === 'split') {
     return (
@@ -43,9 +66,11 @@ export default function ImmersiveBio({ section, config }: Props) {
           <span style={{ fontSize: '0.65rem', letterSpacing: '0.4em', textTransform: 'uppercase', color: 'var(--color-accent)', display: 'block', marginBottom: '1.5rem' }}>
             {heading}
           </span>
+          {metaLine && <p style={{ margin: '0 0 0.85rem', fontSize: '0.72rem', letterSpacing: '0.25em', textTransform: 'uppercase', opacity: 0.6 }}>{metaLine}</p>}
           <p style={{ fontSize: 'var(--text-lg)', lineHeight: 1.9, whiteSpace: 'pre-line', margin: 0, opacity: 0.85, fontWeight: 300 }}>
             {text}
           </p>
+          {extras}
         </div>
       </div>
     )

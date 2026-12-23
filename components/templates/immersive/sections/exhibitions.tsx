@@ -6,6 +6,8 @@ type Exhibition = {
   title: string
   year: number | string
   place: string
+  kind?: string
+  url?: string
 }
 
 type Props = {
@@ -103,7 +105,10 @@ export default function ImmersiveExhibitions({ section, config }: Props) {
                 <span style={{ fontWeight: 400, fontSize: 'var(--text-base)', display: 'block', marginBottom: '0.3rem' }}>
                   {exhibition.title}
                 </span>
-                <span style={{ opacity: 0.55, fontSize: 'var(--text-sm)' }}>{exhibition.place}</span>
+                <span style={{ opacity: 0.55, fontSize: 'var(--text-sm)' }}>
+                  {exhibition.place}
+                  {exhibition.kind ? ` · ${exhibition.kind}` : ''}
+                </span>
               </div>
             </li>
           ))}

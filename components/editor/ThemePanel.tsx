@@ -1,14 +1,29 @@
 'use client'
 
+import { useState, type ChangeEvent } from 'react'
 import type { SiteConfig } from '@/lib/schemas/site-config.schema'
+import type { Artwork } from '@/lib/schemas/works.schema'
 import { STYLE_PRESETS } from '@/app/editor/[token]/EditorConfig'
 import { getContrastRatio, pickReadableOnColor } from '@/lib/tokens/contrast'
+import {
+  buildClaudeFrontPrompt,
+  STARTER_CUSTOM_FRONT_HTML,
+} from '@/components/templates/shared/CustomFrontRenderer'
 import ControlPanel from './ControlPanel'
 import FontPicker from './FontPicker'
-import { STUDIO_COLORS, studioCardStyle, studioInputStyle } from './studio-styles'
+import {
+  STUDIO_COLORS,
+  studioCardStyle,
+  studioInputStyle,
+  studioPrimaryBtn,
+  studioSecondaryBtn,
+  studioTextareaStyle,
+} from './studio-styles'
 
 type Props = {
   config: SiteConfig
+  works?: Artwork[]
+  artistSlug?: string
   onChange: (patch: Partial<SiteConfig>) => void
 }
 
@@ -33,7 +48,39 @@ function getWcagLevel(ratio: number): WcagLevel {
   return 'LOW'
 }
 
-export default function ThemePanel({ config, onChange }: Props) {
+export default function ThemePanel({ config, works = [], artistSlug = 'artista', onChange }: Props) {
+  const [copiedPrompt, setCopiedPrompt] = useState(false)
+
+  function handleHtmlFileUpload(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0]
+    if (!file) return
+    const reader = new FileReader()
+    reader.onload = () => {
+      const content = typeof reader.result === 'string' ? reader.result : ''
+      if (!content.trim()) return
+      onChange({
+        customFront: {
+          enabled: true,
+          title: file.name.replace(/\.html?$/i, ''),
+          html: content.slice(0, 240_000),
+          css: config.customFront?.css ?? '',
+        },
+      })
+    }
+    reader.readAsText(file)
+    e.target.value = ''
+  }
+
+  async function handleCopyClaudePrompt() {
+    const text = buildClaudeFrontPrompt(config, works, artistSlug)
+    try {
+      await navigator.clipboard.writeText(text)
+      setCopiedPrompt(true)
+      window.setTimeout(() => setCopiedPrompt(false), 2500)
+    } catch {
+      // ignore clipboard errors in non-secure environments
+    }
+  }
   const textRatio = getContrastRatio(config.styleTokens.text, config.styleTokens.background)
   const textRoundedRatio = textRatio.toFixed(1)
   const textLevel = getWcagLevel(textRatio)
@@ -306,6 +353,111 @@ export default function ThemePanel({ config, onChange }: Props) {
       </div>
 
       <ControlPanel config={config} onChange={onChange} hideIdentity />
+
+      {/* Custom HTML / Claude / AI Studio Front Card */}
+      <div
+        style={{
+          ...studioCardStyle,
+          display: 'flex',
+          flexDirection: 'column',
+          gap: '0.55rem',
+          borderColor: config.customFront?.enabled ? STUDIO_COLORS.accent : STUDIO_COLORS.border,
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.4rem' }}>
+          <strong style={{ fontSize: '0.8rem', color: STUDIO_COLORS.text }}>
+            Front Personalizado (HTML / Claude / Cargo)
+          </strong>
+          <span style={{ fontSize: '0.65rem', padding: '0.1rem 0.4rem', borderRadius: '9999px', background: STUDIO_COLORS.accentSoft, color: STUDIO_COLORS.accent, fontWeight: 700 }}>
+            PRO
+          </span>
+        </div>
+        <p style={{ margin: 0, fontSize: '0.72rem', color: STUDIO_COLORS.muted, lineHeight: 1.45 }}>
+          ¿Diseñaste un front a medida en Claude, Google AI Studio o código propio? Súbelo aquí y quedará conectado en vivo a tus obras y precios de Qatalog.
+        </p>
+
+        <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem', fontSize: '0.78rem', fontWeight: 600, color: STUDIO_COLORS.text }}>
+          <input
+            type="checkbox"
+            checked={Boolean(config.customFront?.enabled)}
+            onChange={(e) =>
+              onChange({
+                customFront: {
+                  enabled: e.target.checked,
+                  html: config.customFront?.html?.trim() || STARTER_CUSTOM_FRONT_HTML,
+                  css: config.customFront?.css ?? '',
+                  title: config.customFront?.title ?? config.identity.siteTitle,
+                },
+              })
+            }
+          />
+          Activar mi propio Front HTML
+        </label>
+
+        <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
+          <label
+            style={{
+              ...studioSecondaryBtn,
+              cursor: 'pointer',
+              flex: 1,
+            }}
+          >
+            <span>↑ Subir archivo .html</span>
+            <input
+              type="file"
+              accept=".html,.htm,text/html"
+              onChange={handleHtmlFileUpload}
+              style={{ display: 'none' }}
+            />
+          </label>
+          <button
+            type="button"
+            onClick={() => void handleCopyClaudePrompt()}
+            style={{ ...studioPrimaryBtn, flex: 1 }}
+          >
+            {copiedPrompt ? '✓ Prompt copiado' : 'Copiar Prompt Claude'}
+          </button>
+        </div>
+
+        {config.customFront?.enabled && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem', marginTop: '0.2rem' }}>
+            <label style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem', fontSize: '0.72rem', color: STUDIO_COLORS.muted }}>
+              <span>Código HTML (soporta window.QUADRO_SITE y {'{{worksGrid}}'})</span>
+              <textarea
+                aria-label="Código HTML del front personalizado"
+                rows={7}
+                value={config.customFront.html}
+                onChange={(e) =>
+                  onChange({
+                    customFront: {
+                      ...config.customFront!,
+                      html: e.target.value,
+                    },
+                  })
+                }
+                style={{ ...studioTextareaStyle, fontFamily: 'monospace', fontSize: '0.72rem' }}
+              />
+            </label>
+            <label style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem', fontSize: '0.72rem', color: STUDIO_COLORS.muted }}>
+              <span>CSS adicional (opcional)</span>
+              <textarea
+                aria-label="CSS adicional del front personalizado"
+                rows={3}
+                value={config.customFront.css ?? ''}
+                onChange={(e) =>
+                  onChange({
+                    customFront: {
+                      ...config.customFront!,
+                      css: e.target.value,
+                    },
+                  })
+                }
+                style={{ ...studioTextareaStyle, fontFamily: 'monospace', fontSize: '0.72rem' }}
+              />
+            </label>
+          </div>
+        )}
+      </div>
     </div>
   )
 }

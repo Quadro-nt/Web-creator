@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { getStorageAdapter } from '@/lib/storage'
 import { getWorksRepository } from '@/lib/works/repository'
+import { getShowcaseDemoConfig, getShowcaseDemoWorks } from '@/lib/demo/demo-fallback'
 import MinimalGallery from '@/components/templates/minimal-gallery'
 import EditorialTemplate from '@/components/templates/editorial'
 import ImmersiveTemplate from '@/components/templates/immersive'
@@ -14,20 +15,22 @@ type Props = { params: Promise<{ artist: string; page: string }> }
 
 async function safeGetPublished(slug: string) {
   try {
-    return await getStorageAdapter().getPublished(slug)
+    const stored = await getStorageAdapter().getPublished(slug)
+    if (stored) return stored
   } catch (err) {
     console.error(`[sites/${slug}/page] getPublished failed:`, err)
-    return null
   }
+  return getShowcaseDemoConfig(slug)
 }
 
 async function safeGetWorks(slug: string) {
   try {
-    return await getWorksRepository().getWorks(slug)
+    const stored = await getWorksRepository().getWorks(slug)
+    if (stored.length > 0) return stored
   } catch (err) {
     console.error(`[sites/${slug}/page] getWorks failed:`, err)
-    return []
   }
+  return getShowcaseDemoWorks(slug)
 }
 
 export async function generateMetadata(props: Props): Promise<Metadata> {

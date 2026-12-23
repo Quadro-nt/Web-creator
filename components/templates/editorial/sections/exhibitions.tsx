@@ -6,6 +6,8 @@ type Exhibition = {
   title: string
   year: number | string
   place: string
+  kind?: string
+  url?: string
 }
 
 type Props = {
@@ -149,7 +151,10 @@ export default function Exhibitions({ section, config }: Props) {
                 <span style={{ fontWeight: 700, fontSize: 'var(--text-base)', display: 'block', marginBottom: '0.2rem' }}>
                   {exhibition.title}
                 </span>
-                <span style={{ opacity: 0.6, fontSize: 'var(--text-sm)' }}>{exhibition.place}</span>
+                <span style={{ opacity: 0.6, fontSize: 'var(--text-sm)' }}>
+                  {exhibition.place}
+                  {exhibition.kind ? ` · ${exhibition.kind}` : ''}
+                </span>
               </div>
             </li>
           ))}

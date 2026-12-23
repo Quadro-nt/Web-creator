@@ -1,6 +1,7 @@
 ﻿import type { SectionConfig, SiteConfig } from '@/lib/schemas/site-config.schema'
 import { Button } from '@/components/Button'
 import { ContentWrapper } from '@/components/ContentWrapper'
+import EditorialContactForm from '@/components/templates/editorial/sections/EditorialContactForm'
 import { buildWhatsappUrl, sanitizeSocialHandle } from '@/components/templates/shared/template-helpers'
 
 
@@ -59,65 +60,7 @@ export default function ImmersiveContact({ section, config }: Props) {
             {detailsBlock}
             <div>
               {email && (
-                <form action={`mailto:${email}`} method="post" encType="text/plain" style={{ width: '100%' }}>
-                  <div style={{ marginBottom: '2rem' }}>
-                    <label htmlFor="im-contact-name" style={{ display: 'block', marginBottom: '0.75rem', fontSize: '0.65rem', letterSpacing: '0.3em', textTransform: 'uppercase', color: 'var(--color-accent)' }}>
-                      Nombre
-                    </label>
-                    <input
-                      id="im-contact-name"
-                      name="nombre"
-                      type="text"
-                      style={{
-                        width: '100%',
-                        padding: '0.75rem 0',
-                        border: 'none',
-                        borderBottom: '1px solid var(--qs-border)',
-                        background: 'transparent',
-                        color: 'var(--color-text)',
-                        fontSize: 'var(--text-base)',
-                        outline: 'none',
-                      }}
-                    />
-                  </div>
-                  <div style={{ marginBottom: '2rem' }}>
-                    <label htmlFor="im-contact-message" style={{ display: 'block', marginBottom: '0.75rem', fontSize: '0.65rem', letterSpacing: '0.3em', textTransform: 'uppercase', color: 'var(--color-accent)' }}>
-                      Mensaje
-                    </label>
-                    <textarea
-                      id="im-contact-message"
-                      name="mensaje"
-                      rows={4}
-                      style={{
-                        width: '100%',
-                        padding: '0.75rem 0',
-                        border: 'none',
-                        borderBottom: '1px solid var(--qs-border)',
-                        background: 'transparent',
-                        color: 'var(--color-text)',
-                        fontSize: 'var(--text-base)',
-                        resize: 'none',
-                        outline: 'none',
-                      }}
-                    />
-                  </div>
-                  <button
-                    type="submit"
-                    style={{
-                      padding: '1rem 3rem',
-                      backgroundColor: 'transparent',
-                      color: 'var(--color-accent)',
-                      border: '1px solid var(--color-accent)',
-                      cursor: 'pointer',
-                      fontSize: '0.7rem',
-                      letterSpacing: '0.3em',
-                      textTransform: 'uppercase',
-                      fontWeight: 500,
-                    }}
-                  >
-                    Enviar
-                  </button>
-                </form>
+                <EditorialContactForm email={email} siteTitle={config?.identity.siteTitle} />
               )}
             </div>
           </div>

@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import type { SiteConfig } from '@/lib/schemas/site-config.schema'
+import { SECTION_TYPE_LABELS } from '@/app/editor/[token]/EditorConfig'
 import { STUDIO_COLORS, studioSecondaryBtn } from './studio-styles'
 
 type Props = {
@@ -214,15 +215,16 @@ export default function PageTree({
                       onClick={() => onSelectSection(s.id)}
                       style={{
                         fontSize: '0.75rem',
-                        padding: '0.2rem 0.4rem',
+                        padding: '0.22rem 0.4rem',
                         cursor: 'pointer',
                         borderRadius: '3px',
                         background:
                           selectedSectionId === s.id ? STUDIO_COLORS.accentSoft : 'transparent',
                         color: STUDIO_COLORS.muted,
+                        opacity: s.visible ? 1 : 0.58,
                       }}
                     >
-                      · {s.type}
+                      · {SECTION_TYPE_LABELS[s.type] ?? s.type} ({s.type}){!s.visible ? ' — oculta' : ''}
                     </div>
                   ))
                 )}

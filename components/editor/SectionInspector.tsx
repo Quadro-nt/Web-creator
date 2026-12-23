@@ -41,7 +41,7 @@ type Props = {
   onOpenMediaPicker: (currentUrl: string, onSelect: (url: string) => void) => void
 }
 
-type ExhibitionItem = { title: string; year: number | string; place: string }
+type ExhibitionItem = { title: string; year: number | string; place: string; kind?: string; url?: string }
 type GalleryItem = { url: string; caption?: string }
 type PressItem = { title: string; publication: string; year?: string; url?: string; quote?: string }
 type CategoryCardItem = { title: string; ctaLabel?: string; imageUrl?: string; filterTag?: string; href?: string }
@@ -587,13 +587,56 @@ function ModuleFields({
               style={studioInputStyle}
             />
           </label>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.45rem' }}>
+            <label style={studioLabelStyle}>
+              <span>Disciplina</span>
+              <input
+                type="text"
+                value={String(c.discipline ?? '')}
+                placeholder="Pintura / Escultura"
+                onChange={(e) => patchContent({ discipline: e.target.value })}
+                style={studioInputStyle}
+              />
+            </label>
+            <label style={studioLabelStyle}>
+              <span>Ciudad / Estudio</span>
+              <input
+                type="text"
+                value={String(c.location ?? '')}
+                placeholder="Lima, Perú"
+                onChange={(e) => patchContent({ location: e.target.value })}
+                style={studioInputStyle}
+              />
+            </label>
+          </div>
           <label style={studioLabelStyle}>
-            <span>Biografía</span>
+            <span>Biografía curatorial extensa (exclusiva para tu web)</span>
             <textarea
-              rows={6}
+              rows={10}
               value={String(c.text ?? '')}
+              placeholder="Escribe varios párrafos sobre tu investigación artística, formación, exposiciones y procesos materiales…"
               onChange={(e) => patchContent({ text: e.target.value })}
               style={studioTextareaStyle}
+            />
+          </label>
+          <label style={studioLabelStyle}>
+            <span>Cita o Statement destacado (opcional)</span>
+            <textarea
+              rows={2}
+              value={String(c.quote ?? '')}
+              placeholder="Frase breve que sintetiza tu búsqueda…"
+              onChange={(e) => patchContent({ quote: e.target.value })}
+              style={studioTextareaStyle}
+            />
+          </label>
+          <label style={studioLabelStyle}>
+            <span>Enlace a CV / Dossier PDF (opcional)</span>
+            <input
+              type="text"
+              value={String(c.cvUrl ?? '')}
+              placeholder="https://... o /uploads/..."
+              onChange={(e) => patchContent({ cvUrl: e.target.value })}
+              style={studioInputStyle}
             />
           </label>
           <ImageField
@@ -655,14 +698,45 @@ function ModuleFields({
               </div>
               <input
                 type="text"
+                aria-label={`Lugar de exposición ${idx + 1}`}
                 value={item.place ?? ''}
-                placeholder="Galería / Ciudad"
+                placeholder="Galería / Museo / Ciudad"
                 onChange={(e) => {
                   const next = list.map((it, i) => (i === idx ? { ...it, place: e.target.value } : it))
                   patchContent({ exhibitions: next })
                 }}
                 style={studioInputStyle}
               />
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.35rem' }}>
+                <select
+                  aria-label={`Tipo de exposición ${idx + 1}`}
+                  value={item.kind ?? ''}
+                  onChange={(e) => {
+                    const next = list.map((it, i) => (i === idx ? { ...it, kind: e.target.value || undefined } : it))
+                    patchContent({ exhibitions: next })
+                  }}
+                  style={studioSelectStyle}
+                >
+                  <option value="">Categoría (opcional)</option>
+                  <option value="Individual">Individual</option>
+                  <option value="Colectiva">Colectiva</option>
+                  <option value="Feria / Bienal">Feria / Bienal</option>
+                  <option value="Residencia">Residencia</option>
+                  <option value="Premio / Colección">Premio / Colección</option>
+                  <option value="Actual">En exhibición actual</option>
+                </select>
+                <input
+                  type="text"
+                  aria-label={`Enlace de exposición ${idx + 1}`}
+                  value={item.url ?? ''}
+                  placeholder="Link opcional (https://...)"
+                  onChange={(e) => {
+                    const next = list.map((it, i) => (i === idx ? { ...it, url: e.target.value || undefined } : it))
+                    patchContent({ exhibitions: next })
+                  }}
+                  style={studioInputStyle}
+                />
+              </div>
             </div>
           ))}
           <button
@@ -828,7 +902,7 @@ function ModuleFields({
             type="button"
             onClick={() =>
               patchContent({
-                cards: [...cards, { title: 'NUEVA SERIE', ctaLabel: 'VER COLECCIÓN', imageUrl: 'https://picsum.photos/seed/cat-new/900/700', filterTag: '' }],
+                cards: [...cards, { title: 'Nueva Serie', ctaLabel: 'VER SERIE →', imageUrl: '', filterTag: '' }],
               })
             }
             style={studioSecondaryBtn}
@@ -1300,6 +1374,33 @@ function ModuleFields({
           <label style={studioLabelStyle}>
             <span>Etiqueta central (para detalle curatorial)</span>
             <input type="text" value={String(c.label ?? '')} onChange={(e) => patchContent({ label: e.target.value })} style={studioInputStyle} />
+          </label>
+        </div>
+      )
+
+    case 'custom-code':
+      return (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
+          <p style={{ margin: 0, fontSize: '0.72rem', color: STUDIO_COLORS.muted, lineHeight: 1.45 }}>
+            Pega HTML/CSS/JS propio o generado en Claude. Tienes disponible <code>window.QUADRO_SITE</code> con tus obras vivas de Qatalog y etiquetas como <code>{'{{worksGrid}}'}</code>.
+          </p>
+          <label style={studioLabelStyle}>
+            <span>Código HTML</span>
+            <textarea
+              rows={8}
+              value={String(c.html ?? '')}
+              onChange={(e) => patchContent({ html: e.target.value })}
+              style={{ ...studioTextareaStyle, fontFamily: 'monospace', fontSize: '0.72rem' }}
+            />
+          </label>
+          <label style={studioLabelStyle}>
+            <span>CSS adicional (opcional)</span>
+            <textarea
+              rows={4}
+              value={String(c.css ?? '')}
+              onChange={(e) => patchContent({ css: e.target.value })}
+              style={{ ...studioTextareaStyle, fontFamily: 'monospace', fontSize: '0.72rem' }}
+            />
           </label>
         </div>
       )

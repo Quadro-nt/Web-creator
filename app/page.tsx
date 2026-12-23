@@ -32,24 +32,21 @@ interface TemplateItem {
 const STEPS: StepItem[] = [
   {
     number: '01',
-    title: 'Crea tu cuenta y elige tu dirección .quadro-nt.com.',
+    title: 'Entra en 1 clic con Qatalog y sincroniza tus obras al instante.',
     description:
-      'Regístrate en segundos y reserva el subdominio con tu nombre artístico para que coleccionistas y galerías te encuentren fácilmente.',
+      'Sin volver a subir fotos ni precios: tus piezas, medidas, series y disponibilidad vienen directo de Qatalog a tu propio subdominio .quadro-nt.com.',
   },
   {
     number: '02',
-    title: AI_ENABLED
-      ? 'Personaliza tu galería, sube tus obras y usa el asistente IA.'
-      : 'Personaliza tu galería y sube tus obras.',
-    description: AI_ENABLED
-      ? 'Organiza tus piezas por serie, ajusta tipografía y paleta desde el editor visual y redacta textos curatoriales o biografías con apoyo de IA.'
-      : 'Organiza tus piezas por serie y ajusta tipografía y paleta desde el editor visual.',
+    title: 'Amplía tu biografía curatorial, exposiciones o diseña con el Chat IA.',
+    description:
+      'Agrega un ensayo biográfico extenso, cronología de exposiciones, prensa, pídele al Arquitecto IA que arme tu web desde cero o carga tu propio Front HTML (estilo Cargo / Claude) conectado en vivo a tu inventario.',
   },
   {
     number: '03',
-    title: 'Publica en un clic y recibe consultas directo en tu WhatsApp.',
+    title: 'Publica tu Viewing Room con escala en sala y consultas a tu WhatsApp.',
     description:
-      'Comparte tu portafolio al instante. Cada obra incluye un botón de consulta directa hacia tu WhatsApp sin intermediarios ni comisiones.',
+      'Tus coleccionistas exploran cada obra a escala real en pared (260 × 185 cm) y te escriben directo sin comisiones, mientras tus precios y estados se mantienen al día.',
   },
 ]
 
@@ -235,16 +232,22 @@ export default function HomePage() {
                 .
               </p>
 
-              <div className="mt-9 flex flex-col gap-3.5 sm:flex-row sm:items-center">
-                <Link
-                  href="/signup"
+              <div className="mt-9 flex flex-col gap-3.5 sm:flex-row sm:flex-wrap sm:items-center">
+                <a
+                  href="https://quadro-nt.com/api/sso/sites_handoff.php?next=%2Fonboarding"
                   className="inline-flex items-center justify-center rounded-full bg-[#0E0706] px-7 py-3.5 text-sm font-medium text-white transition-colors hover:bg-[#2A2422]"
                 >
-                  Crear mi sitio gratis
+                  Entrar con Qatalog →
+                </a>
+                <Link
+                  href="/signup"
+                  className="inline-flex items-center justify-center rounded-full border border-[#E4E4E7] bg-[#FFFFFF] px-6 py-3.5 text-sm font-medium text-[#0E0706] transition-colors hover:border-[#0E0706]"
+                >
+                  Crear con correo
                 </Link>
                 <Link
                   href="/login"
-                  className="inline-flex items-center justify-center rounded-full border border-[#E4E4E7] bg-[#FFFFFF] px-7 py-3.5 text-sm font-medium text-[#0E0706] transition-colors hover:border-[#0E0706]"
+                  className="inline-flex items-center justify-center px-3 py-2 text-sm font-medium text-[#58585F] transition-colors hover:text-[#0E0706]"
                 >
                   Ya tengo cuenta
                 </Link>

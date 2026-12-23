@@ -32,7 +32,7 @@ import ThemePanel from '@/components/editor/ThemePanel'
 import WorksManager from '@/components/editor/WorksManager'
 import MediaLibrary from '@/components/editor/MediaLibrary'
 import MediaPickerModal from '@/components/editor/MediaPickerModal'
-import AIRequestPanel from '@/components/editor/AIRequestPanel'
+import AIStudioChat from '@/components/editor/AIStudioChat'
 import { isAiEnabled } from '@/lib/ai/feature-flag'
 import SectionInspector from '@/components/editor/SectionInspector'
 import CanvasSectionWrapper from '@/components/editor/CanvasSectionWrapper'
@@ -94,6 +94,7 @@ export default function EditorClient({
   const [confirmingDiscard, setConfirmingDiscard] = useState(false)
   const [paletteOpen, setPaletteOpen] = useState(false)
   const [publishPulse, setPublishPulse] = useState(false)
+  const [inspectorCollapsed, setInspectorCollapsed] = useState(false)
   const { showToast } = useToast()
 
   const [activePageId, setActivePageId] = useState<string>(() => {
@@ -153,13 +154,17 @@ export default function EditorClient({
 
   const selectSection = useCallback((id: string | null) => {
     setSelectedSectionId(id)
-    if (id !== null) setSelectedChrome(null)
+    if (id !== null) {
+      setSelectedChrome(null)
+      setInspectorCollapsed(false)
+    }
   }, [])
 
   const selectChrome = useCallback((target: ChromeTarget | null) => {
     setSelectedChrome(target)
     if (target !== null) {
       setSelectedSectionId(null)
+      setInspectorCollapsed(false)
       setMobileTab('inspector')
     }
   }, [])
@@ -615,18 +620,16 @@ export default function EditorClient({
       },
     ]
 
-    if (aiEnabled) {
-      items.push({
-        id: 'action-ai',
-        group: 'Acciones rápidas',
-        label: 'Abrir asistente IA',
-        hint: 'Panel IA',
-        onSelect: () => {
-          setLeftTab('ai')
-          setMobileTab('panel')
-        },
-      })
-    }
+    items.push({
+      id: 'action-ai',
+      group: 'Acciones rápidas',
+      label: 'Abrir Arquitecto Web IA',
+      hint: 'Chat IA',
+      onSelect: () => {
+        setLeftTab('ai')
+        setMobileTab('panel')
+      },
+    })
 
     for (const tab of VISIBLE_LEFT_TABS) {
       items.push({
@@ -704,7 +707,6 @@ export default function EditorClient({
   }, [
     VISIBLE_LEFT_TABS,
     activePage?.sections,
-    aiEnabled,
     artistSlug,
     canUndo,
     config.pages,
@@ -854,18 +856,31 @@ export default function EditorClient({
                 Descartar borrador
               </button>
             ))}
-          {isAiEnabled() && (
+          {aiEnabled && (
             <button
               type="button"
               onClick={() => {
                 setLeftTab('ai')
                 setMobileTab('panel')
               }}
-              style={studioSecondaryBtn}
+              style={{
+                ...studioSecondaryBtn,
+                borderColor: leftTab === 'ai' ? STUDIO_COLORS.accent : STUDIO_COLORS.inputBorder,
+                background: leftTab === 'ai' ? STUDIO_COLORS.accentSoft : STUDIO_COLORS.surface,
+                color: leftTab === 'ai' ? STUDIO_COLORS.accent : STUDIO_COLORS.text,
+              }}
             >
               Pídeselo a la IA
             </button>
           )}
+          <button
+            type="button"
+            onClick={() => setInspectorCollapsed((v) => !v)}
+            style={studioSecondaryBtn}
+            title={inspectorCollapsed ? 'Mostrar panel derecho' : 'Ampliar lienzo'}
+          >
+            {inspectorCollapsed ? 'Mostrar inspector' : 'Ampliar lienzo'}
+          </button>
           <button
             type="button"
             onClick={() => void handleSaveDraft()}
@@ -922,10 +937,10 @@ export default function EditorClient({
       </div>
 
       <style>{`
-        .studio-shell { display: grid; grid-template-columns: 280px 1fr 320px; flex: 1; min-height: 0; }
+        .studio-shell { display: grid; grid-template-columns: ${inspectorCollapsed ? '268px 1fr' : '268px 1fr 304px'}; flex: 1; min-height: 0; }
         .studio-left { overflow-y: auto; border-right: 1px solid ${STUDIO_COLORS.border}; background: ${STUDIO_COLORS.chrome}; display: flex; flex-direction: column; min-height: 0; }
         .studio-canvas { overflow-y: auto; background: #F4F4F6; display: flex; flex-direction: column; min-height: 0; position: relative; }
-        .studio-right { overflow-y: auto; border-left: 1px solid ${STUDIO_COLORS.border}; background: ${STUDIO_COLORS.chrome}; padding: 0.85rem; min-height: 0; }
+        .studio-right { overflow-y: auto; border-left: 1px solid ${STUDIO_COLORS.border}; background: ${STUDIO_COLORS.chrome}; padding: 0.85rem; min-height: 0; display: ${inspectorCollapsed ? 'none' : 'block'}; }
         @media (max-width: 1080px) {
           .editor-tabs { display: flex !important; }
           .studio-shell { grid-template-columns: 1fr; }
@@ -976,10 +991,15 @@ export default function EditorClient({
               {leftTab === 'modules' && (
                 <ModuleLibrary
                   sections={activePage?.sections ?? []}
+                  selectedSectionId={selectedSectionId}
                   onAddModule={(type) => {
                     handleInsertModuleAt(type, quickInsertIndex ?? undefined)
                   }}
                   onSelectSection={(id) => selectSection(id)}
+                  onToggleSectionVisible={(id) =>
+                    handleUpdateSection(id, (prev) => ({ ...prev, visible: !prev.visible }))
+                  }
+                  onMoveSection={(id, dir) => handleMoveSection(id, dir)}
                 />
               )}
 
@@ -998,14 +1018,37 @@ export default function EditorClient({
                 />
               )}
 
-              {leftTab === 'theme' && <ThemePanel config={config} onChange={handlePatch} />}
+              {leftTab === 'theme' && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+                  {!aiEnabled && (
+                    <AIStudioChat
+                      currentConfig={config}
+                      works={works}
+                      artistSlug={artistSlug}
+                      editorToken={editorToken}
+                      selectedSectionId={selectedSectionId}
+                      selectedSection={selectedSection}
+                      onApply={handleAiApply}
+                      onPreviewChange={setAiPreviewConfig}
+                    />
+                  )}
+                  <ThemePanel
+                    config={config}
+                    works={works}
+                    artistSlug={artistSlug}
+                    onChange={handlePatch}
+                  />
+                </div>
+              )}
 
               {leftTab === 'works' && (
                 <WorksManager
                   artistSlug={artistSlug}
                   editorToken={editorToken}
                   works={works}
+                  config={config}
                   onWorksChange={setWorks}
+                  onConfigSynced={(syncedCfg) => setConfig(syncedCfg)}
                   onOpenMediaPicker={openMediaPicker}
                 />
               )}
@@ -1014,9 +1057,10 @@ export default function EditorClient({
                 <MediaLibrary artistSlug={artistSlug} editorToken={editorToken} />
               )}
 
-              {isAiEnabled() && leftTab === 'ai' && (
-                <AIRequestPanel
+              {aiEnabled && leftTab === 'ai' && (
+                <AIStudioChat
                   currentConfig={config}
+                  works={works}
                   artistSlug={artistSlug}
                   editorToken={editorToken}
                   selectedSectionId={selectedSectionId}
@@ -1036,6 +1080,61 @@ export default function EditorClient({
               setSelectedChrome(null)
             }}
           >
+            {!aiPreviewConfig && effectiveConfig.customFront?.enabled && (
+              <div
+                onClick={(e) => e.stopPropagation()}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: '0.75rem',
+                  flexWrap: 'wrap',
+                  padding: '0.5rem 1rem',
+                  background: '#0E0706',
+                  color: '#FFFFFF',
+                  fontSize: '0.76rem',
+                }}
+              >
+                <span>
+                  <strong>Front HTML Personalizado activo</strong> — conectado en vivo a tus {works.filter((w) => !w.hiddenFromWeb).length} obras
+                </span>
+                <div style={{ display: 'flex', gap: '0.4rem' }}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setLeftTab('theme')
+                      setMobileTab('panel')
+                    }}
+                    style={{
+                      ...studioSecondaryBtn,
+                      padding: '0.22rem 0.55rem',
+                      fontSize: '0.7rem',
+                    }}
+                  >
+                    Editar código HTML
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      handlePatch({
+                        customFront: { ...effectiveConfig.customFront!, enabled: false },
+                      })
+                    }
+                    style={{
+                      ...studioSecondaryBtn,
+                      background: 'transparent',
+                      color: '#FFFFFF',
+                      borderColor: 'rgba(255,255,255,0.4)',
+                      padding: '0.22rem 0.55rem',
+                      fontSize: '0.7rem',
+                    }}
+                  >
+                    Volver a bloques visuales
+                  </button>
+                </div>
+              </div>
+            )}
+
             {aiPreviewConfig && (
               <div
                 onClick={(e) => e.stopPropagation()}

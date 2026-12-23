@@ -1,0 +1,352 @@
+'use client'
+
+import { useEffect, useRef, useState } from 'react'
+import type { SectionConfig, SiteConfig } from '@/lib/schemas/site-config.schema'
+import type { Artwork } from '@/lib/schemas/works.schema'
+import { SECTION_TYPE_LABELS } from '@/app/editor/[token]/EditorConfig'
+import {
+  STUDIO_COLORS,
+  studioCardStyle,
+  studioPrimaryBtn,
+  studioSecondaryBtn,
+  studioTextareaStyle,
+} from './studio-styles'
+
+type ChatMessage = {
+  id: string
+  role: 'assistant' | 'user'
+  text: string
+  highlights?: string[]
+}
+
+type Props = {
+  currentConfig: SiteConfig
+  works: Artwork[]
+  artistSlug: string
+  editorToken?: string
+  selectedSectionId?: string | null
+  selectedSection?: SectionConfig | null
+  onApply: (config: SiteConfig) => void
+  onPreviewChange?: (previewConfig: SiteConfig | null) => void
+}
+
+const STARTER_BLUEPRINTS: Array<{ label: string; prompt: string }> = [
+  {
+    label: '✨ Armar mi web completa desde 0',
+    prompt: 'Ármame mi web completa desde cero estilo Viewing Room de galería con mis obras, bio larga y exposiciones',
+  },
+  {
+    label: '📝 Redactar biografía curatorial larga',
+    prompt: 'Escribe una biografía curatorial extensa y statement artístico a partir de mis obras',
+  },
+  {
+    label: '🏛️ Activar Exposiciones y Prensa',
+    prompt: 'Agrega y organiza mi sección de exposiciones en línea de tiempo y prensa',
+  },
+  {
+    label: '🌙 Galería nocturna inmersiva',
+    prompt: 'Transforma el sitio en una galería oscura inmersiva con 2 columnas grandes y precios bajo consulta',
+  },
+  {
+    label: '💻 Generar Front HTML propio (estilo Cargo)',
+    prompt: 'Genera un Front HTML desde cero estilo Cargo conectado a mis obras de Qatalog',
+  },
+]
+
+export default function AIStudioChat({
+  currentConfig,
+  works,
+  artistSlug,
+  editorToken,
+  selectedSectionId,
+  selectedSection,
+  onApply,
+  onPreviewChange,
+}: Props) {
+  const [messages, setMessages] = useState<ChatMessage[]>(() => [
+    {
+      id: 'welcome',
+      role: 'assistant',
+      text:
+        works.length > 0
+          ? `Hola. Tengo tus ${works.length} obras listas para trabajar. Pídeme que arme tu web completa desde cero, que redacte una biografía curatorial extensa, que agregue exposiciones o que genere un Front HTML a medida.`
+          : 'Hola. Soy tu Arquitecto Web IA. Pídeme que arme tu sitio completo desde cero, redacte tu biografía curatorial, estructure tus exposiciones o cree un Front HTML propio.',
+    },
+  ])
+  const [prompt, setPrompt] = useState('')
+  const [pendingConfig, setPendingConfig] = useState<SiteConfig | null>(null)
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const abortRef = useRef<AbortController | null>(null)
+
+  useEffect(() => {
+    return () => {
+      abortRef.current?.abort()
+    }
+  }, [])
+
+  const selectedLabel = selectedSection
+    ? SECTION_TYPE_LABELS[selectedSection.type] ?? selectedSection.type
+    : null
+
+  async function sendPrompt(rawText: string) {
+    const clean = rawText.trim()
+    if (!clean || loading) return
+
+    abortRef.current?.abort()
+    const controller = new AbortController()
+    abortRef.current = controller
+
+    const userMsg: ChatMessage = {
+      id: `u-${Date.now()}`,
+      role: 'user',
+      text: clean,
+    }
+    setMessages((prev) => [...prev, userMsg])
+    setPrompt('')
+    setLoading(true)
+    setError(null)
+
+    try {
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' }
+      if (editorToken) {
+        headers['x-editor-token'] = editorToken
+      }
+      const res = await fetch('/api/ai-architect', {
+        method: 'POST',
+        headers,
+        signal: controller.signal,
+        body: JSON.stringify({
+          artistSlug,
+          prompt: clean,
+          currentConfig: pendingConfig ?? currentConfig,
+          works,
+          ...(selectedSection?.id ?? selectedSectionId
+            ? { selectedSectionId: selectedSection?.id ?? selectedSectionId ?? undefined }
+            : {}),
+        }),
+      })
+      const data = (await res.json().catch(() => ({}))) as {
+        ok?: boolean
+        error?: string
+        result?: {
+          newConfig: SiteConfig
+          reply: string
+          highlights: string[]
+        }
+      }
+      if (!res.ok || !data.ok || !data.result) {
+        throw new Error(data.error ?? `Error ${res.status}`)
+      }
+      if (controller.signal.aborted) return
+
+      setPendingConfig(data.result.newConfig)
+      onPreviewChange?.(data.result.newConfig)
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `a-${Date.now()}`,
+          role: 'assistant',
+          text: data.result!.reply,
+          highlights: data.result!.highlights,
+        },
+      ])
+    } catch (err) {
+      if (err instanceof Error && err.name === 'AbortError') return
+      setError(err instanceof Error ? err.message : 'No se pudo procesar tu pedido')
+    } finally {
+      if (abortRef.current === controller) {
+        abortRef.current = null
+      }
+      setLoading(false)
+    }
+  }
+
+  function handleApply() {
+    if (!pendingConfig) return
+    onApply(pendingConfig)
+    setPendingConfig(null)
+    onPreviewChange?.(null)
+    setMessages((prev) => [
+      ...prev,
+      {
+        id: `sys-${Date.now()}`,
+        role: 'assistant',
+        text: '✓ Cambios aplicados a tu sitio. Puedes seguir afinando detalles o pulsar «Publicar».',
+      },
+    ])
+  }
+
+  function handleDiscard() {
+    setPendingConfig(null)
+    onPreviewChange?.(null)
+  }
+
+  return (
+    <section
+      data-testid="ai-studio-chat"
+      style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}
+    >
+      <div style={studioCardStyle}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.4rem', marginBottom: '0.45rem' }}>
+          <strong style={{ fontSize: '0.84rem', color: STUDIO_COLORS.text }}>
+            Arquitecto Web IA
+          </strong>
+          <span
+            style={{
+              fontSize: '0.66rem',
+              padding: '0.12rem 0.45rem',
+              borderRadius: '9999px',
+              background: STUDIO_COLORS.accentSoft,
+              color: STUDIO_COLORS.accent,
+              fontWeight: 600,
+            }}
+          >
+            {selectedLabel ? `Foco: ${selectedLabel}` : 'Sitio completo'}
+          </span>
+        </div>
+
+        <div
+          style={{
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '0.45rem',
+            maxHeight: '260px',
+            overflowY: 'auto',
+            padding: '0.2rem 0',
+          }}
+        >
+          {messages.map((msg) => (
+            <div
+              key={msg.id}
+              style={{
+                alignSelf: msg.role === 'user' ? 'flex-end' : 'flex-start',
+                maxWidth: '94%',
+                padding: '0.5rem 0.65rem',
+                borderRadius: '8px',
+                fontSize: '0.76rem',
+                lineHeight: 1.45,
+                background: msg.role === 'user' ? STUDIO_COLORS.primary : STUDIO_COLORS.chrome,
+                color: msg.role === 'user' ? '#FFFFFF' : STUDIO_COLORS.text,
+                border: msg.role === 'user' ? 'none' : `1px solid ${STUDIO_COLORS.border}`,
+              }}
+            >
+              <div>{msg.text}</div>
+              {msg.highlights && msg.highlights.length > 0 && (
+                <ul style={{ margin: '0.35rem 0 0', paddingLeft: '1rem', fontSize: '0.7rem', opacity: 0.88 }}>
+                  {msg.highlights.map((h, idx) => (
+                    <li key={idx}>{h}</li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          ))}
+        </div>
+
+        {pendingConfig && (
+          <div
+            style={{
+              marginTop: '0.55rem',
+              padding: '0.5rem 0.6rem',
+              borderRadius: '7px',
+              background: STUDIO_COLORS.accentSoft,
+              border: `1px solid ${STUDIO_COLORS.accent}`,
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '0.4rem',
+            }}
+          >
+            <span style={{ fontSize: '0.72rem', fontWeight: 600, color: STUDIO_COLORS.accent }}>
+              Vista previa activa en el lienzo
+            </span>
+            <div style={{ display: 'flex', gap: '0.4rem' }}>
+              <button type="button" onClick={handleApply} style={{ ...studioPrimaryBtn, flex: 1 }}>
+                Aplicar diseño
+              </button>
+              <button type="button" onClick={handleDiscard} style={studioSecondaryBtn}>
+                Descartar
+              </button>
+            </div>
+          </div>
+        )}
+
+        {error && (
+          <p role="alert" style={{ margin: '0.45rem 0 0', fontSize: '0.74rem', color: STUDIO_COLORS.danger }}>
+            {error}
+          </p>
+        )}
+
+        <form
+          onSubmit={(e) => {
+            e.preventDefault()
+            void sendPrompt(prompt)
+          }}
+          style={{ marginTop: '0.55rem', display: 'flex', flexDirection: 'column', gap: '0.4rem' }}
+        >
+          <textarea
+            aria-label="Conversar con el Arquitecto IA"
+            rows={3}
+            value={prompt}
+            disabled={loading}
+            onChange={(e) => setPrompt(e.target.value)}
+            placeholder="Ej. Ármame una web blanca minimalista con bio larga, mis exposiciones y precios ocultos…"
+            style={studioTextareaStyle}
+          />
+          <div style={{ display: 'flex', justifyContent: 'space-between', gap: '0.4rem' }}>
+            {loading ? (
+              <button
+                type="button"
+                onClick={() => {
+                  abortRef.current?.abort()
+                  setLoading(false)
+                }}
+                style={studioSecondaryBtn}
+              >
+                Cancelar
+              </button>
+            ) : (
+              <span style={{ fontSize: '0.68rem', color: STUDIO_COLORS.muted, alignSelf: 'center' }}>
+                Previsualiza antes de aplicar
+              </span>
+            )}
+            <button
+              type="submit"
+              disabled={loading || prompt.trim().length === 0}
+              style={{
+                ...studioPrimaryBtn,
+                opacity: loading || prompt.trim().length === 0 ? 0.55 : 1,
+              }}
+            >
+              {loading ? 'Diseñando…' : 'Enviar a IA →'}
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <div style={studioCardStyle}>
+        <span style={{ display: 'block', fontSize: '0.7rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em', color: STUDIO_COLORS.muted, marginBottom: '0.45rem' }}>
+          Acciones en 1 clic
+        </span>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
+          {STARTER_BLUEPRINTS.map((bp) => (
+            <button
+              key={bp.label}
+              type="button"
+              disabled={loading}
+              onClick={() => void sendPrompt(bp.prompt)}
+              style={{
+                ...studioSecondaryBtn,
+                justifyContent: 'flex-start',
+                textAlign: 'left',
+                padding: '0.42rem 0.55rem',
+                fontSize: '0.73rem',
+              }}
+            >
+              {bp.label}
+            </button>
+          ))}
+        </div>
+      </div>
+    </section>
+  )
+}

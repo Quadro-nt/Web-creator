@@ -17,7 +17,8 @@ export function getNavItems(config: SiteConfig): NavItem[] {
         s.type !== 'cover' &&
         s.type !== 'divider' &&
         s.type !== 'marquee' &&
-        s.type !== 'social-strip'
+        s.type !== 'social-strip' &&
+        (s.type !== 'custom-code' || Boolean(typeof s.content.navLabel === 'string' && s.content.navLabel.trim()))
     )
     .map((s, idx) => {
       const customLabel = typeof s.content.navLabel === 'string' ? s.content.navLabel.trim() : ''
@@ -127,6 +128,7 @@ export function isExtraSectionType(type: SectionConfig['type']): boolean {
     type === 'feature-split' ||
     type === 'social-strip' ||
     type === 'reviews' ||
-    type === 'newsletter'
+    type === 'newsletter' ||
+    type === 'custom-code'
   )
 }

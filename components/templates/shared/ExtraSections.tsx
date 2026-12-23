@@ -4,6 +4,7 @@ import { ArtworkFrame } from '@/components/ArtworkFrame'
 import { Button } from '@/components/Button'
 import { ContentWrapper } from '@/components/ContentWrapper'
 import CategoryGridClient from './CategoryGridClient'
+import CustomFrontRenderer, { STARTER_CUSTOM_FRONT_HTML } from './CustomFrontRenderer'
 import NewsletterSection from './NewsletterSection'
 import VideoPlayerClient from './VideoPlayerClient'
 import { buildWhatsappUrl, parseVideoEmbedUrl, sanitizeExternalUrl, sanitizeHref } from './template-helpers'
@@ -35,15 +36,27 @@ export default function ExtraSection({ section, config, works, artistSlug, inPre
     case 'marquee':
       return <MarqueeSection section={section} />
     case 'category-grid':
-      return <CategoryGridClient section={section} config={config} />
+      return <CategoryGridClient section={section} config={config} works={works} />
     case 'feature-split':
-      return <FeatureSplitSection section={section} config={config} />
+      return <FeatureSplitSection section={section} config={config} works={works} />
     case 'social-strip':
       return <SocialStripSection section={section} config={config} works={works} />
     case 'reviews':
       return <ReviewsSection section={section} config={config} />
     case 'newsletter':
       return <NewsletterSection section={section} config={config} artistSlug={artistSlug} inPreview={inPreview} />
+    case 'custom-code':
+      return (
+        <CustomFrontRenderer
+          html={String(section.content.html ?? STARTER_CUSTOM_FRONT_HTML)}
+          css={typeof section.content.css === 'string' ? section.content.css : undefined}
+          title={typeof section.content.title === 'string' ? section.content.title : 'Bloque HTML personalizado'}
+          config={config}
+          works={works}
+          artistSlug={artistSlug}
+          minHeight={Number(section.content.minHeight) || 320}
+        />
+      )
     default:
       return null
   }
@@ -56,7 +69,8 @@ function formatPrice(price: number, currency: Artwork['currency']): string {
 
 function FeaturedWorkSection({ section, config, works, artistSlug }: Props) {
   const workSlug = typeof section.content.workSlug === 'string' ? section.content.workSlug : ''
-  const work = works.find((w) => w.slug === workSlug) ?? works[0]
+  const visibleWorks = works.filter((w) => !w.hiddenFromWeb)
+  const work = visibleWorks.find((w) => w.slug === workSlug) ?? visibleWorks.find((w) => w.featured) ?? visibleWorks[0]
   const eyebrow = (section.content.eyebrow as string) ?? 'Obra destacada'
   const note = (section.content.note as string) ?? ''
   const buttonText = (section.content.buttonText as string)?.trim() || config.button.buyText
@@ -160,7 +174,7 @@ function FeaturedWorkSection({ section, config, works, artistSlug }: Props) {
               gap: '2.5rem',
               alignItems: 'center',
               padding: '2rem',
-              border: '1px solid currentColor',
+              border: '1px solid var(--qs-border)',
               borderRadius: 'var(--radius-card)',
             }}
           >
@@ -397,7 +411,7 @@ function PressSection({ section, config }: { section: SectionConfig; config: Sit
                 <article
                   key={i}
                   style={{
-                    border: '1px solid currentColor',
+                    border: '1px solid var(--qs-border)',
                     borderRadius: 'var(--radius-card)',
                     padding: '1.5rem',
                     display: 'flex',
@@ -432,7 +446,7 @@ function PressSection({ section, config }: { section: SectionConfig; config: Sit
           {items.map((item, i) => {
             const safeUrl = sanitizeExternalUrl(item.url)
             return (
-              <li key={i} style={{ padding: '1.25rem 0', borderBottom: '1px solid currentColor', display: 'flex', justifyContent: 'space-between', gap: '1.5rem', alignItems: 'baseline', flexWrap: 'wrap' }}>
+              <li key={i} style={{ padding: '1.25rem 0', borderBottom: '1px solid var(--qs-border)', display: 'flex', justifyContent: 'space-between', gap: '1.5rem', alignItems: 'baseline', flexWrap: 'wrap' }}>
                 <div>
                   <span style={{ fontSize: 'var(--text-xs)', opacity: 0.8, marginRight: '0.75rem' }}>{item.year}</span>
                   <strong style={{ fontWeight: 500 }}>{item.title}</strong>
@@ -723,24 +737,33 @@ function MarqueeSection({ section }: { section: SectionConfig }) {
   )
 }
 
-function FeatureSplitSection({ section, config }: { section: SectionConfig; config: SiteConfig }) {
+function FeatureSplitSection({
+  section,
+  config,
+  works = [],
+}: {
+  section: SectionConfig
+  config: SiteConfig
+  works?: Artwork[]
+}) {
   const eyebrow = (section.content.eyebrow as string) ?? ''
   const heading = (section.content.heading as string) ?? ''
   const text = (section.content.text as string) ?? ''
   const signature = (section.content.signature as string) ?? ''
   const buttonText = (section.content.buttonText as string)?.trim() || ''
   const buttonHref = sanitizeHref(section.content.buttonHref) ?? '#contact'
-  const imageUrl = sanitizeExternalUrl(section.content.imageUrl)
+  const fallbackImg = works.find((w) => !w.hiddenFromWeb && w.images[0])?.images[0]
+  const imageUrl = sanitizeExternalUrl(section.content.imageUrl) ?? sanitizeExternalUrl(fallbackImg)
 
   const isFramed = section.variant !== 'open'
   const isReversed = section.variant === 'reversed'
 
   const mediaPane = (
-    <div style={{ position: 'relative', minHeight: '320px', height: '100%', backgroundColor: 'rgba(128,128,128,0.08)' }}>
+    <div style={{ position: 'relative', minHeight: '320px', height: '100%', backgroundColor: 'var(--color-surface)' }}>
       {imageUrl && (
         <img
           src={imageUrl}
-          alt={heading || 'Imagen de historia'}
+          alt={heading || 'Imagen de estudio'}
           style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
         />
       )}
@@ -775,7 +798,7 @@ function FeatureSplitSection({ section, config }: { section: SectionConfig; conf
           style={{
             display: 'grid',
             gridTemplateColumns: '1fr 1fr',
-            border: isFramed ? '1px solid currentColor' : 'none',
+            border: isFramed ? '1px solid var(--qs-border)' : 'none',
             borderRadius: 'var(--radius-card)',
             overflow: 'hidden',
           }}
@@ -978,8 +1001,8 @@ function ReviewsSection({ section, config }: { section: SectionConfig; config: S
               key={idx}
               style={{
                 padding: '1.5rem',
-                border: section.variant === 'minimal' ? 'none' : '1px solid currentColor',
-                borderBottom: section.variant === 'minimal' ? '1px solid rgba(128,128,128,0.25)' : undefined,
+                border: section.variant === 'minimal' ? 'none' : '1px solid var(--qs-border)',
+                borderBottom: section.variant === 'minimal' ? '1px solid var(--qs-border)' : undefined,
                 borderRadius: section.variant === 'minimal' ? undefined : 'var(--radius-card)',
                 display: 'flex',
                 flexDirection: 'column',
