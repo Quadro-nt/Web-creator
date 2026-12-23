@@ -52,7 +52,12 @@ export default function PreviewFrame({
   const isFramed = viewport !== 'desktop'
   const frameWidth = viewport === 'mobile' ? '390px' : viewport === 'tablet' ? '768px' : '100%'
 
+  // `isolation: isolate` creates a stacking context so the site's sticky header /
+  // announcement bar (z-index 100–200) can never paint above editor modals or the ⌘K palette.
   const outerStyle: React.CSSProperties = {
+    position: 'relative',
+    isolation: 'isolate',
+    zIndex: 0,
     width: '100%',
     display: 'flex',
     justifyContent: 'center',
