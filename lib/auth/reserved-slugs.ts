@@ -27,6 +27,7 @@ export const RESERVED_ARTIST_SLUGS = new Set([
   'blog',
   // Subdomains already taken by other Quadro services in DNS (explicit records win over *.quadro-nt.com)
   'arte',
+  'audit',
   'crm',
   'ftp',
   'heritage',
