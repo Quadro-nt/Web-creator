@@ -1,9 +1,10 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { SectionConfig, SiteConfig } from '@/lib/schemas/site-config.schema'
 import type { Artwork } from '@/lib/schemas/works.schema'
 import { SECTION_TYPE_LABELS } from '@/app/editor/[token]/EditorConfig'
+import QuadroLoader from '@/components/ui/QuadroLoader'
 import {
   STUDIO_COLORS,
   studioCardStyle,
@@ -11,6 +12,13 @@ import {
   studioSecondaryBtn,
   studioTextareaStyle,
 } from './studio-styles'
+
+const THINKING_PHASES = [
+  'Analizando tu pedido y catálogo…',
+  'Diseñando estructura, tipografía y pestañas…',
+  'Redactando contenido curatorial…',
+  'Armando la vista previa en el lienzo…',
+]
 
 type ChatMessage = {
   id: string
@@ -30,6 +38,7 @@ type Props = {
   selectedSection?: SectionConfig | null
   onApply: (config: SiteConfig) => void
   onPreviewChange?: (previewConfig: SiteConfig | null) => void
+  onThinkingChange?: (state: { active: boolean; message: string; cancel: () => void }) => void
 }
 
 const STARTER_BLUEPRINTS: Array<{ label: string; prompt: string }> = [
@@ -65,6 +74,7 @@ export default function AIStudioChat({
   selectedSection,
   onApply,
   onPreviewChange,
+  onThinkingChange,
 }: Props) {
   const [messages, setMessages] = useState<ChatMessage[]>(() => [
     {
@@ -79,21 +89,48 @@ export default function AIStudioChat({
   const [prompt, setPrompt] = useState('')
   const [localPendingConfig, setLocalPendingConfig] = useState<SiteConfig | null>(null)
   const [loading, setLoading] = useState(false)
+  const [phaseIdx, setPhaseIdx] = useState(0)
   const [error, setError] = useState<string | null>(null)
   const abortRef = useRef<AbortController | null>(null)
   const messagesEndRef = useRef<HTMLDivElement | null>(null)
 
   const pendingConfig = previewConfig !== undefined ? previewConfig : localPendingConfig
 
-  useEffect(() => {
-    return () => {
-      abortRef.current?.abort()
-    }
+  const cancelRequest = useCallback(() => {
+    abortRef.current?.abort()
+    abortRef.current = null
+    setLoading(false)
   }, [])
 
   useEffect(() => {
+    return () => {
+      abortRef.current?.abort()
+      onThinkingChange?.({ active: false, message: '', cancel: () => {} })
+    }
+  }, [onThinkingChange])
+
+  useEffect(() => {
+    if (!loading) {
+      setPhaseIdx(0)
+      return
+    }
+    const timer = window.setInterval(() => {
+      setPhaseIdx((prev) => (prev + 1) % THINKING_PHASES.length)
+    }, 2600)
+    return () => window.clearInterval(timer)
+  }, [loading])
+
+  useEffect(() => {
+    onThinkingChange?.({
+      active: loading,
+      message: THINKING_PHASES[phaseIdx] ?? THINKING_PHASES[0],
+      cancel: cancelRequest,
+    })
+  }, [loading, phaseIdx, cancelRequest, onThinkingChange])
+
+  useEffect(() => {
     messagesEndRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'end' })
-  }, [messages.length, pendingConfig])
+  }, [messages.length, pendingConfig, loading])
 
   const selectedLabel = selectedSection
     ? SECTION_TYPE_LABELS[selectedSection.type] ?? selectedSection.type
@@ -262,6 +299,27 @@ export default function AIStudioChat({
               )}
             </div>
           ))}
+          {loading && (
+            <div
+              data-testid="ai-chat-thinking-bubble"
+              style={{
+                alignSelf: 'flex-start',
+                maxWidth: '94%',
+                padding: '0.6rem 0.75rem',
+                borderRadius: '10px',
+                background: '#FEFCFB',
+                border: `1px solid ${STUDIO_COLORS.border}`,
+              }}
+            >
+              <QuadroLoader
+                size="sm"
+                layout="inline"
+                testId="ai-chat-q-loader"
+                message={THINKING_PHASES[phaseIdx]}
+                submessage="Quadro IA está diseñando…"
+              />
+            </div>
+          )}
           <div ref={messagesEndRef} />
         </div>
 
@@ -318,10 +376,7 @@ export default function AIStudioChat({
             {loading ? (
               <button
                 type="button"
-                onClick={() => {
-                  abortRef.current?.abort()
-                  setLoading(false)
-                }}
+                onClick={cancelRequest}
                 style={studioSecondaryBtn}
               >
                 Cancelar

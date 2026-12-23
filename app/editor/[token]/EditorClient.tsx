@@ -33,6 +33,7 @@ import WorksManager from '@/components/editor/WorksManager'
 import MediaLibrary from '@/components/editor/MediaLibrary'
 import MediaPickerModal from '@/components/editor/MediaPickerModal'
 import AIStudioChat from '@/components/editor/AIStudioChat'
+import QuadroLoader from '@/components/ui/QuadroLoader'
 import { isAiEnabled } from '@/lib/ai/feature-flag'
 import SectionInspector from '@/components/editor/SectionInspector'
 import CanvasSectionWrapper from '@/components/editor/CanvasSectionWrapper'
@@ -91,6 +92,11 @@ export default function EditorClient({
   const [selectedSectionId, setSelectedSectionId] = useState<string | null>(null)
   const [selectedChrome, setSelectedChrome] = useState<ChromeTarget | null>(null)
   const [aiPreviewConfig, setAiPreviewConfig] = useState<SiteConfig | null>(null)
+  const [aiThinking, setAiThinking] = useState<{
+    active: boolean
+    message: string
+    cancel: () => void
+  }>({ active: false, message: '', cancel: () => {} })
   const [confirmingDiscard, setConfirmingDiscard] = useState(false)
   const [paletteOpen, setPaletteOpen] = useState(false)
   const [publishPulse, setPublishPulse] = useState(false)
@@ -1081,6 +1087,7 @@ export default function EditorClient({
                   selectedSection={selectedSection}
                   onApply={handleAiApply}
                   onPreviewChange={handleAiPreviewChange}
+                  onThinkingChange={setAiThinking}
                 />
               )}
             </div>
@@ -1094,6 +1101,46 @@ export default function EditorClient({
               setSelectedChrome(null)
             }}
           >
+            {aiThinking.active && (
+              <div
+                onClick={(e) => e.stopPropagation()}
+                data-testid="ai-canvas-thinking-overlay"
+                style={{
+                  position: 'sticky',
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  zIndex: 45,
+                  height: 0,
+                  overflow: 'visible',
+                }}
+              >
+                <div
+                  style={{
+                    position: 'absolute',
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    minHeight: 'calc(100dvh - 110px)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    background: 'rgba(254, 252, 251, 0.92)',
+                    backdropFilter: 'blur(6px)',
+                  }}
+                >
+                  <QuadroLoader
+                    size="lg"
+                    layout="stacked"
+                    testId="ai-canvas-q-loader"
+                    message={aiThinking.message || 'Diseñando tu sitio…'}
+                    submessage="Podrás revisar cada pestaña antes de aplicar los cambios"
+                    onCancel={aiThinking.cancel}
+                  />
+                </div>
+              </div>
+            )}
+
             {!aiPreviewConfig && effectiveConfig.customFront?.enabled && (
               <div
                 onClick={(e) => e.stopPropagation()}
