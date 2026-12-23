@@ -78,12 +78,17 @@ export default function AIStudioChat({
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const abortRef = useRef<AbortController | null>(null)
+  const messagesEndRef = useRef<HTMLDivElement | null>(null)
 
   useEffect(() => {
     return () => {
       abortRef.current?.abort()
     }
   }, [])
+
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'end' })
+  }, [messages.length, pendingConfig])
 
   const selectedLabel = selectedSection
     ? SECTION_TYPE_LABELS[selectedSection.type] ?? selectedSection.type
@@ -210,10 +215,11 @@ export default function AIStudioChat({
           style={{
             display: 'flex',
             flexDirection: 'column',
-            gap: '0.45rem',
-            maxHeight: '260px',
+            gap: '0.5rem',
+            maxHeight: '280px',
             overflowY: 'auto',
-            padding: '0.2rem 0',
+            overflowX: 'hidden',
+            padding: '0.2rem 0.15rem 0.2rem 0',
           }}
         >
           {messages.map((msg) => (
@@ -222,10 +228,13 @@ export default function AIStudioChat({
               style={{
                 alignSelf: msg.role === 'user' ? 'flex-end' : 'flex-start',
                 maxWidth: '94%',
-                padding: '0.5rem 0.65rem',
+                padding: '0.55rem 0.7rem',
                 borderRadius: '8px',
                 fontSize: '0.76rem',
-                lineHeight: 1.45,
+                lineHeight: 1.48,
+                whiteSpace: 'pre-wrap',
+                overflowWrap: 'anywhere',
+                wordBreak: 'break-word',
                 background: msg.role === 'user' ? STUDIO_COLORS.primary : STUDIO_COLORS.chrome,
                 color: msg.role === 'user' ? '#FFFFFF' : STUDIO_COLORS.text,
                 border: msg.role === 'user' ? 'none' : `1px solid ${STUDIO_COLORS.border}`,
@@ -241,6 +250,7 @@ export default function AIStudioChat({
               )}
             </div>
           ))}
+          <div ref={messagesEndRef} />
         </div>
 
         {pendingConfig && (

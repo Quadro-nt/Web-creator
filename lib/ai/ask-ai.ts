@@ -100,18 +100,41 @@ const SCHEMA_SUMMARY = {
         sticky: { type: 'boolean' },
       },
     },
-    sections: {
+    pages: {
       type: 'array',
       items: {
         type: 'object',
-        required: ['id', 'type', 'variant', 'visible', 'content'],
+        required: ['slug', 'title', 'isHome', 'showInNav', 'sections'],
         properties: {
-          id: { type: 'string' },
-          type: { enum: [...SECTION_TYPES] },
-          variant: { type: 'string' },
-          visible: { type: 'boolean' },
-          content: { type: 'object' },
+          slug: { type: 'string' },
+          title: { type: 'string' },
+          isHome: { type: 'boolean' },
+          showInNav: { type: 'boolean' },
+          navLabel: { type: 'string' },
+          sections: {
+            type: 'array',
+            items: {
+              type: 'object',
+              required: ['id', 'type', 'variant', 'visible', 'content'],
+              properties: {
+                id: { type: 'string' },
+                type: { enum: [...SECTION_TYPES] },
+                variant: { type: 'string' },
+                visible: { type: 'boolean' },
+                content: { type: 'object' },
+              },
+            },
+          },
         },
+      },
+    },
+    customFront: {
+      type: 'object',
+      properties: {
+        enabled: { type: 'boolean' },
+        title: { type: 'string' },
+        html: { type: 'string' },
+        css: { type: 'string' },
       },
     },
     identity: {
