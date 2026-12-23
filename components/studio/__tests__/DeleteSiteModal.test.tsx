@@ -1,6 +1,10 @@
-import { describe, it, expect, jest } from '@jest/globals'
-import { fireEvent, render, screen } from '@testing-library/react'
-import { DeleteSiteModal } from '../DeleteSiteModal'
+import { afterEach, beforeEach, describe, it, expect, jest } from '@jest/globals'
+import { act, fireEvent, render, screen } from '@testing-library/react'
+import {
+  DeleteSiteModal,
+  HOLD_TO_DELETE_MS,
+  SHATTER_ANIMATION_MS,
+} from '../DeleteSiteModal'
 import type { ArtistSummary } from '@/lib/onboarding/artist-onboarding'
 
 const SAMPLE_ARTIST: ArtistSummary = {
@@ -15,7 +19,15 @@ const SAMPLE_ARTIST: ArtistSummary = {
 }
 
 describe('DeleteSiteModal', () => {
-  it('disables submit until case-sensitive slug matches (with trim)', () => {
+  beforeEach(() => {
+    jest.useFakeTimers()
+  })
+
+  afterEach(() => {
+    jest.useRealTimers()
+  })
+
+  it('cancels without calling onConfirm when released before 3 seconds', () => {
     const onConfirm = jest.fn<(confirmSlug: string) => void>()
     const onCancel = jest.fn<() => void>()
 
@@ -27,18 +39,53 @@ describe('DeleteSiteModal', () => {
       />
     )
 
-    const confirmBtn = screen.getByRole('button', { name: 'Borrar sitio' })
-    const input = screen.getByLabelText(/Para confirmar, escribe el slug exacto/i)
+    const holdBtn = screen.getByTestId('hold-delete-button')
+    fireEvent.pointerDown(holdBtn, { button: 0, pointerType: 'mouse' })
 
-    expect(confirmBtn).toBeDisabled()
+    act(() => {
+      jest.advanceTimersByTime(1500)
+    })
 
-    fireEvent.change(input, { target: { value: 'LIONEL-ARTS' } })
-    expect(confirmBtn).toBeDisabled()
+    expect(holdBtn.getAttribute('data-state')).toBe('holding')
 
-    fireEvent.change(input, { target: { value: '  lionel-arts  ' } })
-    expect(confirmBtn).toBeEnabled()
+    fireEvent.pointerUp(holdBtn)
 
-    fireEvent.click(confirmBtn)
+    act(() => {
+      jest.advanceTimersByTime(HOLD_TO_DELETE_MS + SHATTER_ANIMATION_MS)
+    })
+
+    expect(onConfirm).not.toHaveBeenCalled()
+    expect(holdBtn.getAttribute('data-state')).toBe('idle')
+    expect(screen.getByText(/Soltaste antes de completar los 3 segundos/i)).toBeTruthy()
+  })
+
+  it('shatters the button after holding 3 full seconds and calls onConfirm with artist slug', () => {
+    const onConfirm = jest.fn<(confirmSlug: string) => void>()
+    const onCancel = jest.fn<() => void>()
+
+    render(
+      <DeleteSiteModal
+        artist={SAMPLE_ARTIST}
+        onCancel={onCancel}
+        onConfirm={onConfirm}
+      />
+    )
+
+    const holdBtn = screen.getByTestId('hold-delete-button')
+    fireEvent.pointerDown(holdBtn, { button: 0, pointerType: 'mouse' })
+
+    act(() => {
+      jest.advanceTimersByTime(HOLD_TO_DELETE_MS + 60)
+    })
+
+    // Shatter state is rendered before onConfirm executes
+    expect(screen.getByTestId('delete-button-shattered')).toBeTruthy()
+    expect(onConfirm).not.toHaveBeenCalled()
+
+    act(() => {
+      jest.advanceTimersByTime(SHATTER_ANIMATION_MS + 20)
+    })
+
     expect(onConfirm).toHaveBeenCalledWith('lionel-arts')
   })
 

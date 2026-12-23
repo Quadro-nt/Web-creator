@@ -81,4 +81,33 @@ describe('Conversational AI Web & Front Architect', () => {
     expect(srcDoc).toContain('Materia Silenciosa I')
     expect(srcDoc).toContain('Elena Ríos')
   })
+
+  it('handles minimalist home + separate Bio and Proyectos futuros tabs from natural Spanish prompt', async () => {
+    const res = await architectSiteFromPrompt({
+      currentConfig: {
+        ...defaultSiteConfig,
+        announcementBar: {
+          enabled: true,
+          backgroundColor: '#F4A2C2',
+          textColor: '#111111',
+          messages: ['NUEVA COLECCIÓN DISPONIBLE'],
+        },
+        identity: { siteTitle: 'Pedro Sanchesz' },
+      },
+      prompt:
+        'completamente minimalista. en el inicio, quiero que sea una foto grande con mi nombre, debajo directamente mis obras y 2 pestañas distintas donde cuente mi BIO y mis proyectos futuros.',
+      works: sampleWorks,
+    })
+
+    expect(res.newConfig.template).toBe('minimal-gallery')
+    expect(res.newConfig.announcementBar?.enabled).toBe(false)
+
+    const home = res.newConfig.pages.find((p) => p.isHome)!
+    expect(home.sections.map((s) => s.type)).toEqual(['cover', 'artworks'])
+    expect(home.sections[0].variant).toBe('full-bleed')
+
+    const navSlugs = res.newConfig.pages.filter((p) => p.showInNav).map((p) => p.slug)
+    expect(navSlugs).toContain('bio')
+    expect(navSlugs).toContain('proyectos-futuros')
+  })
 })

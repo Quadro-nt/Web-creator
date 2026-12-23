@@ -1,8 +1,11 @@
 'use client'
 
 import { useCallback, useReducer } from 'react'
+import { createUniqueSectionId } from '@/lib/schemas/section-id'
 import type { SectionConfig, SectionType, SiteConfig } from '@/lib/schemas/site-config.schema'
 import { MODULE_CATALOG } from '@/app/editor/[token]/EditorConfig'
+
+export { createUniqueSectionId }
 
 export const MAX_HISTORY_ENTRIES = 50
 
@@ -98,13 +101,6 @@ export function useConfigHistory(initial: SiteConfig) {
     canUndo: state.past.length > 0,
     canRedo: state.future.length > 0,
   }
-}
-
-let sectionCounter = 0
-
-export function createUniqueSectionId(prefix: string): string {
-  sectionCounter += 1
-  return `${prefix}-${Date.now().toString(36)}-${sectionCounter}`
 }
 
 export function createSectionFromModule(type: SectionType): SectionConfig {

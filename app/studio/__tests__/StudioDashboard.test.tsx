@@ -1,6 +1,10 @@
-import { beforeAll, beforeEach, describe, expect, it, jest } from '@jest/globals'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, jest } from '@jest/globals'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import type { ComponentType } from 'react'
+import {
+  HOLD_TO_DELETE_MS,
+  SHATTER_ANIMATION_MS,
+} from '@/components/studio/DeleteSiteModal'
 import type { StudioDashboardProps } from '../StudioDashboard'
 import type { ArtistSummary } from '@/lib/onboarding/artist-onboarding'
 
@@ -47,10 +51,15 @@ describe('StudioDashboard integration', () => {
   const mockFetch = jest.fn<typeof fetch>()
 
   beforeEach(() => {
+    jest.useFakeTimers()
     mockPush.mockReset()
     mockRefresh.mockReset()
     mockFetch.mockReset()
     global.fetch = mockFetch
+  })
+
+  afterEach(() => {
+    jest.useRealTimers()
   })
 
   it('opens DeleteSiteModal from menu, calls DELETE /api/artists/[slug], closes modal and refreshes', async () => {
@@ -74,9 +83,12 @@ describe('StudioDashboard integration', () => {
 
     expect(screen.getByRole('dialog', { name: 'Borrar sitio' })).toBeTruthy()
 
-    const confirmInput = screen.getByLabelText(/Para confirmar, escribe el slug exacto/i)
-    fireEvent.change(confirmInput, { target: { value: 'nocturnas' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Borrar sitio' }))
+    const holdBtn = screen.getByTestId('hold-delete-button')
+    fireEvent.pointerDown(holdBtn, { button: 0, pointerType: 'mouse' })
+
+    act(() => {
+      jest.advanceTimersByTime(HOLD_TO_DELETE_MS + SHATTER_ANIMATION_MS + 100)
+    })
 
     await waitFor(() => {
       expect(mockFetch).toHaveBeenCalledWith(
