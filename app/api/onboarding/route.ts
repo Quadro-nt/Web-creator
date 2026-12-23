@@ -3,6 +3,14 @@ import { NextResponse } from 'next/server'
 import { z } from 'zod'
 import { getSessionUserFromRequest } from '@/lib/auth/session'
 import { createArtistSiteForUser, isSlugAvailable } from '@/lib/onboarding/artist-onboarding'
+import {
+  enrichSiteConfigFromQatalog,
+  fetchQatalogArtistBundle,
+  mergeQatalogWorks,
+  stabilizeQatalogImageUrls,
+} from '@/lib/qatalog/sync'
+import { getStorageAdapter } from '@/lib/storage'
+import { getWorksRepository } from '@/lib/works/repository'
 
 const OnboardingBodySchema = z.object({
   displayName: z
@@ -17,6 +25,9 @@ const OnboardingBodySchema = z.object({
     .max(40, 'El subdominio no puede superar los 40 caracteres.'),
   template: z.enum(['minimal-gallery', 'editorial', 'immersive']),
   whatsappNumber: z.string().trim().max(25, 'El número de WhatsApp es demasiado largo.').optional(),
+  syncQatalog: z.boolean().optional(),
+  qatalogHandle: z.string().trim().max(40).optional(),
+  qatalogApiKey: z.string().trim().max(200).optional(),
 })
 
 export async function GET(request: Request) {
@@ -63,11 +74,48 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: result.error }, { status: result.status })
   }
 
+  let syncedWorksCount = 0
+  if (parsed.data.syncQatalog || parsed.data.qatalogHandle || parsed.data.qatalogApiKey) {
+    try {
+      const bundle = await fetchQatalogArtistBundle({
+        email: user.email,
+        handle: parsed.data.qatalogHandle,
+        artistSlug: result.slug,
+        apiKey: parsed.data.qatalogApiKey,
+      })
+      if (bundle.found) {
+        const stabilized = await Promise.all(
+          bundle.artworks.map(async (aw) => ({
+            ...aw,
+            images: await stabilizeQatalogImageUrls({
+              artistSlug: result.slug,
+              images: aw.images,
+              qatalogId: aw.qatalogId,
+            }),
+          }))
+        )
+        const worksRepo = getWorksRepository()
+        const { works: merged } = mergeQatalogWorks([], stabilized)
+        if (merged.length > 0) {
+          await worksRepo.saveWorks(result.slug, merged)
+          syncedWorksCount = merged.length
+        }
+        const enriched = enrichSiteConfigFromQatalog(result.config, bundle, merged)
+        const storage = getStorageAdapter()
+        await storage.saveDraft(result.slug, enriched)
+        await storage.publish(result.slug)
+      }
+    } catch (err) {
+      console.warn('[onboarding] optional Qatalog sync failed:', err)
+    }
+  }
+
   revalidatePath(`/sites/${result.slug}`, 'layout')
   revalidatePath('/studio')
   return NextResponse.json({
     ok: true,
     slug: result.slug,
+    ...(syncedWorksCount > 0 ? { syncedWorksCount } : {}),
     redirectTo: `/studio/${result.slug}`,
   })
 }

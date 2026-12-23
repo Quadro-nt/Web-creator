@@ -1,6 +1,7 @@
 ﻿import type { SectionConfig, SiteConfig } from '@/lib/schemas/site-config.schema'
 import { Button } from '@/components/Button'
 import { ContentWrapper } from '@/components/ContentWrapper'
+import EditorialContactForm from '@/components/templates/editorial/sections/EditorialContactForm'
 import { buildWhatsappUrl, sanitizeSocialHandle } from '@/components/templates/shared/template-helpers'
 
 
@@ -96,69 +97,7 @@ export default function Contact({ section, config }: Props) {
             {heading && <h2 style={{ margin: '0 0 0.75rem', fontSize: 'var(--text-2xl)', fontWeight: 400 }}>{heading}</h2>}
             {intro && <p style={{ margin: '0 0 1.5rem', opacity: 0.75 }}>{intro}</p>}
             {email && (
-              <form action={`mailto:${email}`} method="post" encType="text/plain">
-                <div style={{ marginBottom: '1.5rem' }}>
-                  <label
-                    htmlFor="contact-name"
-                    style={{ display: 'block', marginBottom: '0.4rem', fontSize: 'var(--text-sm)', opacity: 0.75 }}
-                  >
-                    Nombre
-                  </label>
-                  <input
-                    id="contact-name"
-                    name="nombre"
-                    type="text"
-                    style={{
-                      width: '100%',
-                      padding: '0.6rem 0',
-                      border: 'none',
-                      borderBottom: '1px solid var(--qs-border)',
-                      background: 'transparent',
-                      color: 'inherit',
-                      fontSize: 'var(--text-base)',
-                      outline: 'none',
-                    }}
-                  />
-                </div>
-                <div style={{ marginBottom: '1.5rem' }}>
-                  <label
-                    htmlFor="contact-message"
-                    style={{ display: 'block', marginBottom: '0.4rem', fontSize: 'var(--text-sm)', opacity: 0.75 }}
-                  >
-                    Mensaje
-                  </label>
-                  <textarea
-                    id="contact-message"
-                    name="mensaje"
-                    rows={4}
-                    style={{
-                      width: '100%',
-                      padding: '0.6rem 0',
-                      border: 'none',
-                      borderBottom: '1px solid var(--qs-border)',
-                      background: 'transparent',
-                      color: 'inherit',
-                      fontSize: 'var(--text-base)',
-                      resize: 'none',
-                      outline: 'none',
-                    }}
-                  />
-                </div>
-                <button
-                  type="submit"
-                  style={{
-                    padding: '0.75rem 2.25rem',
-                    backgroundColor: 'var(--color-accent)',
-                    color: 'var(--color-bg)',
-                    border: 'none',
-                    cursor: 'pointer',
-                    fontSize: 'var(--text-sm)',
-                    letterSpacing: '0.08em',
-                  }}
-                >
-                  Enviar
-                </button>
-              </form>
+              <EditorialContactForm email={email} siteTitle={config?.identity.siteTitle} />
             )}
             <div style={{ marginTop: '2rem' }}>{channels}</div>
           </div>

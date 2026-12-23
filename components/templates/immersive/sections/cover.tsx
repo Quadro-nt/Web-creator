@@ -7,11 +7,12 @@ import { sanitizeExternalUrl, sanitizeHref } from '@/components/templates/shared
 type Props = {
   section: SectionConfig
   config: SiteConfig
+  fallbackImageUrl?: string
 }
 
 const DARK_COVER_SCRIM = 'linear-gradient(to bottom, rgba(10,10,10,0.52), rgba(10,10,10,0.72))'
 
-export default function ImmersiveCover({ section, config }: Props) {
+export default function ImmersiveCover({ section, config, fallbackImageUrl }: Props) {
   const headline =
     (section.content.headline as string)?.trim() ||
     (section.content.title as string)?.trim() ||
@@ -20,7 +21,9 @@ export default function ImmersiveCover({ section, config }: Props) {
   const ctaText = (section.content.ctaText as string)?.trim() || ''
   const ctaHref = sanitizeHref(section.content.ctaHref) ?? '#artworks'
   const coverImageUrl =
-    sanitizeExternalUrl(section.content.imageUrl) ?? config.identity.coverImageUrl
+    sanitizeExternalUrl(section.content.imageUrl) ??
+    config.identity.coverImageUrl ??
+    sanitizeExternalUrl(fallbackImageUrl)
 
   const ctaButton = ctaText ? (
     <div style={{ marginTop: '1.75rem' }}>

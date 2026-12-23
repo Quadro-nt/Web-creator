@@ -123,9 +123,48 @@ export function ArtworkDetail({ artwork, artistSlug, config, relatedWorks }: Pro
             <dd style={{ margin: 0 }}>{artwork.medium}</dd>
             <dt style={{ opacity: 0.72 }}>Dimensiones</dt>
             <dd style={{ margin: 0 }}>{artwork.dimensions}</dd>
+            {artwork.series && (
+              <>
+                <dt style={{ opacity: 0.72 }}>Serie</dt>
+                <dd style={{ margin: 0 }}>{artwork.series}</dd>
+              </>
+            )}
+            {artwork.edition && (
+              <>
+                <dt style={{ opacity: 0.72 }}>Edición</dt>
+                <dd style={{ margin: 0 }}>{artwork.edition}</dd>
+              </>
+            )}
           </dl>
           {artwork.description && (
-            <p style={{ margin: 0, lineHeight: 1.6, opacity: 0.85 }}>{artwork.description}</p>
+            <p style={{ margin: 0, lineHeight: 1.7, opacity: 0.88, whiteSpace: 'pre-line' }}>
+              {artwork.description}
+            </p>
+          )}
+          {artwork.curatorialNote && (
+            <div
+              style={{
+                padding: '1.15rem 1.25rem',
+                borderLeft: '2px solid var(--color-accent)',
+                backgroundColor: 'var(--color-surface, rgba(128,128,128,0.06))',
+              }}
+            >
+              <span
+                style={{
+                  display: 'block',
+                  fontSize: '0.72rem',
+                  letterSpacing: '0.18em',
+                  textTransform: 'uppercase',
+                  opacity: 0.7,
+                  marginBottom: '0.45rem',
+                }}
+              >
+                Nota curatorial
+              </span>
+              <p style={{ margin: 0, lineHeight: 1.75, fontSize: '0.95rem', whiteSpace: 'pre-line' }}>
+                {artwork.curatorialNote}
+              </p>
+            </div>
           )}
           <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
             {!artwork.sold && (

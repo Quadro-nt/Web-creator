@@ -10,6 +10,7 @@ import ExtraSection from '@/components/templates/shared/ExtraSections'
 import SectionSurface from '@/components/templates/shared/SectionSurface'
 import SiteFooter from '@/components/templates/shared/SiteFooter'
 import SiteHeader from '@/components/templates/shared/SiteHeader'
+import CustomFrontRenderer from '@/components/templates/shared/CustomFrontRenderer'
 import { isExtraSectionType } from '@/components/templates/shared/template-helpers'
 import Nav from './nav'
 import Cover from './sections/cover'
@@ -39,6 +40,21 @@ export default function ImmersiveTemplate({
 }: Props) {
   const tokenCss = generateTokenStyles(config, '.qs-site-root')
   const visibleSections = page.sections.filter((s) => s.visible)
+  const fallbackCoverImg = works.find((w) => !w.hiddenFromWeb && w.images[0])?.images[0]
+
+  if (config.customFront?.enabled && config.customFront.html.trim().length > 0) {
+    return (
+      <CustomFrontRenderer
+        html={config.customFront.html}
+        css={config.customFront.css}
+        title={config.customFront.title}
+        config={config}
+        works={works}
+        artistSlug={artistSlug}
+        fullPage
+      />
+    )
+  }
   const rawAccent = config.styleTokens.accent?.trim()
   const safeAccent = rawAccent && isSafeCssColor(rawAccent) ? rawAccent : '#c47a3a'
   const rawImmersiveAccent = adjustForContrast(safeAccent, '#0a0a0a')
@@ -78,7 +94,6 @@ export default function ImmersiveTemplate({
         <section
           id={section.id}
           style={{
-            minHeight: inPreview ? 'auto' : '70vh',
             flexShrink: 0,
           }}
         >
@@ -100,11 +115,11 @@ export default function ImmersiveTemplate({
               style={{
                 display: 'grid',
                 gridTemplateRows: 'minmax(0, 1fr)',
-                minHeight: inPreview ? '520px' : '100vh',
+                minHeight: inPreview ? '500px' : '86vh',
                 flexShrink: 0,
               }}
             >
-              <Cover section={section} config={config} />
+              <Cover section={section} config={config} fallbackImageUrl={fallbackCoverImg} />
             </section>
           )
           break
@@ -121,7 +136,6 @@ export default function ImmersiveTemplate({
             <section
               id={section.id}
               style={{
-                minHeight: inPreview ? 'auto' : '100vh',
                 flexShrink: 0,
               }}
             >
@@ -135,7 +149,6 @@ export default function ImmersiveTemplate({
             <section
               id={section.id}
               style={{
-                minHeight: inPreview ? 'auto' : '100vh',
                 flexShrink: 0,
               }}
             >
@@ -148,7 +161,6 @@ export default function ImmersiveTemplate({
             <section
               id={section.id}
               style={{
-                minHeight: inPreview ? 'auto' : '100vh',
                 flexShrink: 0,
               }}
             >
@@ -161,7 +173,6 @@ export default function ImmersiveTemplate({
             <section
               id={section.id}
               style={{
-                minHeight: inPreview ? 'auto' : '100vh',
                 flexShrink: 0,
               }}
             >

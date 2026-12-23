@@ -67,6 +67,8 @@ export function OnboardingForm({ userEmail, initialTemplate, existingSiteCount =
   const [slug, setSlug] = useState('')
   const [slugTouched, setSlugTouched] = useState(false)
   const [whatsappNumber, setWhatsappNumber] = useState('')
+  const [syncQatalog, setSyncQatalog] = useState(false)
+  const [qatalogHandle, setQatalogHandle] = useState('')
   const [template, setTemplate] = useState<TemplateChoice>(
     initialTemplate ?? 'minimal-gallery'
   )
@@ -166,6 +168,8 @@ export function OnboardingForm({ userEmail, initialTemplate, existingSiteCount =
           slug: cleanSlug,
           template,
           ...(whatsappNumber.trim() ? { whatsappNumber: whatsappNumber.trim() } : {}),
+          ...(syncQatalog ? { syncQatalog: true } : {}),
+          ...(qatalogHandle.trim() ? { qatalogHandle: qatalogHandle.trim() } : {}),
         }),
       })
 
@@ -398,8 +402,44 @@ export function OnboardingForm({ userEmail, initialTemplate, existingSiteCount =
             </div>
           </div>
 
+          <div className="rounded-xl border border-[#DFC8D4] bg-[#F7F1F4] p-4">
+            <label className="flex cursor-pointer items-start gap-2.5 text-sm font-medium text-[#0E0706]">
+              <input
+                type="checkbox"
+                checked={syncQatalog}
+                onChange={(e) => setSyncQatalog(e.target.checked)}
+                className="mt-0.5 h-4 w-4 accent-[#0E0706]"
+              />
+              <span>
+                Importar automáticamente mis obras, bio y exposiciones desde Qatalog
+                <span className="mt-0.5 block text-xs font-normal text-[#58585F]">
+                  Tu sitio nacerá poblado en segundos. Luego podrás escribir una biografía más larga, agregar exposiciones o diseñar con el Chat IA.
+                </span>
+              </span>
+            </label>
+            {syncQatalog && (
+              <div className="mt-3">
+                <label
+                  htmlFor="qatalog-handle"
+                  className="mb-1 block text-[11px] font-medium uppercase tracking-[0.12em] text-[#58585F]"
+                >
+                  Handle en Qatalog (opcional, si ya tienes perfil público)
+                </label>
+                <input
+                  id="qatalog-handle"
+                  type="text"
+                  maxLength={40}
+                  value={qatalogHandle}
+                  onChange={(e) => setQatalogHandle(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ''))}
+                  placeholder={slug.trim() || 'tu-handle-en-qatalog'}
+                  className="w-full rounded-lg border border-[#DFC8D4] bg-white px-3 py-2 text-xs text-[#0E0706] placeholder:text-[#71717A] focus:border-[#AF7D96] focus:outline-none"
+                />
+              </div>
+            )}
+          </div>
+
           <p className="rounded-xl border border-[#E4E4E7] bg-[#F9F9F9] px-3.5 py-2.5 text-xs leading-relaxed text-[#58585F]">
-            Podrás cambiar plantilla, colores, tipografía y textos las veces que quieras después.
+            Podrás cambiar plantilla, colores, tipografía, usar el Arquitecto Web IA o subir tu propio Front HTML después.
           </p>
 
           <button

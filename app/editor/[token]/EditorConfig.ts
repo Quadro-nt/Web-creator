@@ -21,6 +21,7 @@ export const SECTION_TYPE_LABELS: Record<SectionType, string> = {
   'social-strip': 'Tira social animada',
   reviews: 'Reseñas y testimonios',
   newsletter: 'Newsletter / Club',
+  'custom-code': 'Código / HTML libre',
 }
 
 export const SECTION_VARIANTS: Record<SectionType, string[]> = {
@@ -42,6 +43,7 @@ export const SECTION_VARIANTS: Record<SectionType, string[]> = {
   'social-strip': ['strip', 'grid'],
   reviews: ['cards', 'video-strip', 'minimal'],
   newsletter: ['framed', 'minimal'],
+  'custom-code': ['embed', 'full'],
 }
 
 export const VARIANT_LABELS_ES: Record<string, string> = {
@@ -86,6 +88,8 @@ export const VARIANT_LABELS_ES: Record<string, string> = {
   parallax: 'Parallax',
   'split-dark': 'Dividida oscura',
   'fullscreen-video': 'Video pantalla completa',
+  embed: 'Bloque integrado',
+  full: 'Ancho completo',
 }
 
 export function getVariantLabelEs(variant: string): string {
@@ -192,14 +196,14 @@ export const MODULE_CATALOG: ModuleDefinition[] = [
     type: 'category-grid',
     label: 'Tarjetas de colecciones',
     category: 'conversion',
-    description: 'Tarjetas fotográficas grandes (ej. Originales / Prints) que filtran tu catálogo.',
+    description: 'Tarjetas fotográficas grandes por serie o cuerpo de obra que filtran tu catálogo.',
     defaultVariant: 'overlay',
     repeatable: true,
     createDefaultContent: () => ({
       columns: '2',
       cards: [
-        { title: 'ORIGINALES', ctaLabel: 'VER COLECCIÓN', imageUrl: 'https://picsum.photos/seed/cat-1/900/700', filterTag: '' },
-        { title: 'PRINTS', ctaLabel: 'VER COLECCIÓN', imageUrl: 'https://picsum.photos/seed/cat-2/900/700', filterTag: '' },
+        { title: 'Obra Reciente', ctaLabel: 'VER SERIE →', imageUrl: '', filterTag: '' },
+        { title: 'Archivo & Papel', ctaLabel: 'VER SERIE →', imageUrl: '', filterTag: '' },
       ],
     }),
   },
@@ -207,16 +211,16 @@ export const MODULE_CATALOG: ModuleDefinition[] = [
     type: 'feature-split',
     label: 'Tarjeta Historia / Collab',
     category: 'contenido',
-    description: 'Tarjeta enmarcada 50/50 para historia del taller, técnica o colaboraciones.',
+    description: 'Bloque editorial 50/50 para ensayo de taller, proceso material o colaboraciones.',
     defaultVariant: 'framed',
     repeatable: true,
     createDefaultContent: () => ({
-      eyebrow: '¿POR QUÉ MI TÉCNICA?',
-      heading: 'EL ALMA DE CADA PIEZA',
-      text: 'Cada obra nace de materiales seleccionados y un proceso artesanal pensado para dialogar con tu espacio.',
+      eyebrow: 'PROCESO Y MATERIA',
+      heading: 'Notas desde el taller',
+      text: 'Cada serie nace de una investigación material prolongada, explorando luz, soporte y escala arquitectónica.',
       buttonText: 'Conocer más',
       buttonHref: '#bio',
-      imageUrl: 'https://picsum.photos/seed/split-story/900/900',
+      imageUrl: '',
     }),
   },
   {
@@ -360,6 +364,24 @@ export const MODULE_CATALOG: ModuleDefinition[] = [
     createDefaultContent: () => ({
       label: '',
       height: 'md',
+    }),
+  },
+  {
+    type: 'custom-code',
+    label: 'Código / HTML libre',
+    category: 'contenido',
+    description: 'Inserta tu propio HTML/CSS/JS estilo Cargo o generado con Claude/AI Studio, conectado a tus obras de Qatalog.',
+    defaultVariant: 'embed',
+    repeatable: true,
+    createDefaultContent: () => ({
+      title: 'Bloque personalizado',
+      minHeight: 360,
+      html: `<div style="max-width: 1100px; margin: 0 auto; padding: 3rem 2rem; border-top: 1px solid rgba(128,128,128,0.2);">
+  <p style="font-size: 0.75rem; letter-spacing: 0.2em; text-transform: uppercase; opacity: 0.6; margin: 0 0 0.75rem;">Viewing Room · {{worksCount}} obras en Qatalog</p>
+  <h2 style="font-family: Georgia, serif; font-size: 2rem; font-weight: 400; margin: 0 0 2rem;">{{siteTitle}}</h2>
+  {{worksGrid}}
+</div>`,
+      css: '',
     }),
   },
 ]

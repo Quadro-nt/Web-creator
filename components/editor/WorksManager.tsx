@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import type { SiteConfig } from '@/lib/schemas/site-config.schema'
 import { ArtworkSchema, type Artwork } from '@/lib/schemas/works.schema'
 import {
   STUDIO_COLORS,
@@ -19,7 +20,9 @@ type Props = {
   artistSlug: string
   editorToken?: string
   works: Artwork[]
+  config?: SiteConfig
   onWorksChange: (works: Artwork[]) => void
+  onConfigSynced?: (config: SiteConfig) => void
   onOpenMediaPicker: (currentUrl: string, onSelect: (url: string) => void) => void
 }
 
@@ -33,8 +36,15 @@ type DraftWork = {
   currency: 'PEN' | 'USD'
   sold: boolean
   description: string
+  curatorialNote: string
+  series: string
+  edition: string
+  featured: boolean
+  hiddenFromWeb: boolean
   tagsText: string
   images: string[]
+  qatalogId?: number
+  source?: 'qatalog' | 'manual'
 }
 
 function slugifyTitle(text: string): string {
@@ -58,8 +68,14 @@ function toDraftWork(work?: Artwork): DraftWork {
       currency: 'PEN',
       sold: false,
       description: '',
+      curatorialNote: '',
+      series: '',
+      edition: '',
+      featured: false,
+      hiddenFromWeb: false,
       tagsText: '',
       images: [],
+      source: 'manual',
     }
   }
   return {
@@ -72,8 +88,15 @@ function toDraftWork(work?: Artwork): DraftWork {
     currency: work.currency,
     sold: work.sold,
     description: work.description ?? '',
+    curatorialNote: work.curatorialNote ?? '',
+    series: work.series ?? '',
+    edition: work.edition ?? '',
+    featured: Boolean(work.featured),
+    hiddenFromWeb: Boolean(work.hiddenFromWeb),
     tagsText: work.tags.join(', '),
     images: work.images.slice(),
+    qatalogId: work.qatalogId,
+    source: work.source,
   }
 }
 
@@ -81,13 +104,19 @@ export default function WorksManager({
   artistSlug,
   editorToken,
   works,
+  config,
   onWorksChange,
+  onConfigSynced,
   onOpenMediaPicker,
 }: Props) {
   const [editingIndex, setEditingIndex] = useState<number | 'new' | null>(null)
   const [draft, setDraft] = useState<DraftWork>(() => toDraftWork())
   const [newImageUrl, setNewImageUrl] = useState('')
   const [saving, setSaving] = useState(false)
+  const [syncingQatalog, setSyncingQatalog] = useState(false)
+  const [showQatalogOptions, setShowQatalogOptions] = useState(false)
+  const [qatalogHandle, setQatalogHandle] = useState(() => config?.qatalog?.handle ?? '')
+  const [qatalogApiKey, setQatalogApiKey] = useState('')
   const [confirmingSlug, setConfirmingSlug] = useState<string | null>(null)
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'error'; msg: string } | null>(null)
   const [workQuery, setWorkQuery] = useState('')
@@ -137,6 +166,59 @@ export default function WorksManager({
     }
   }
 
+  async function handleSyncQatalog() {
+    if (syncingQatalog) return
+    setSyncingQatalog(true)
+    setFeedback(null)
+    try {
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' }
+      if (editorToken) {
+        headers['x-editor-token'] = editorToken
+      }
+      const res = await fetch('/api/qatalog/sync', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          artistSlug,
+          ...(qatalogHandle.trim() ? { handle: qatalogHandle.trim() } : {}),
+          ...(qatalogApiKey.trim() ? { apiKey: qatalogApiKey.trim() } : {}),
+          ...(config ? { currentConfig: config } : {}),
+        }),
+      })
+      const data = (await res.json().catch(() => ({}))) as {
+        ok?: boolean
+        error?: string
+        added?: number
+        updated?: number
+        works?: Artwork[]
+        config?: SiteConfig
+      }
+      if (!res.ok || !data.ok) {
+        setShowQatalogOptions(true)
+        throw new Error(
+          data.error ?? 'No pudimos sincronizar desde Qatalog. Verifica tu handle o llave de Qatalog.'
+        )
+      }
+      if (Array.isArray(data.works)) {
+        onWorksChange(data.works)
+      }
+      if (data.config && onConfigSynced) {
+        onConfigSynced(data.config)
+      }
+      setFeedback({
+        type: 'ok',
+        msg: `Qatalog sincronizado: ${data.added ?? 0} nuevas, ${data.updated ?? 0} actualizadas (tus notas web se conservaron).`,
+      })
+    } catch (err) {
+      setFeedback({
+        type: 'error',
+        msg: err instanceof Error ? err.message : 'Error sincronizando con Qatalog',
+      })
+    } finally {
+      setSyncingQatalog(false)
+    }
+  }
+
   function startCreate() {
     setDraft(toDraftWork())
     setNewImageUrl('')
@@ -170,6 +252,13 @@ export default function WorksManager({
       sold: draft.sold,
       images: draft.images.filter((u) => u.trim().length > 0),
       ...(draft.description.trim() ? { description: draft.description.trim() } : {}),
+      ...(draft.curatorialNote.trim() ? { curatorialNote: draft.curatorialNote.trim() } : {}),
+      ...(draft.series.trim() ? { series: draft.series.trim() } : {}),
+      ...(draft.edition.trim() ? { edition: draft.edition.trim() } : {}),
+      ...(draft.featured ? { featured: true } : {}),
+      ...(draft.hiddenFromWeb ? { hiddenFromWeb: true } : {}),
+      ...(draft.qatalogId ? { qatalogId: draft.qatalogId } : {}),
+      ...(draft.source ? { source: draft.source } : {}),
       tags: draft.tagsText
         .split(',')
         .map((t) => t.trim())
@@ -219,6 +308,13 @@ export default function WorksManager({
     await persistWorks(next, 'Estado de disponibilidad actualizado')
   }
 
+  async function handleToggleHidden(index: number) {
+    const next = works.map((w, i) =>
+      i === index ? { ...w, hiddenFromWeb: !w.hiddenFromWeb } : w
+    )
+    await persistWorks(next, 'Visibilidad en web actualizada')
+  }
+
   async function handleDelete(index: number) {
     const next = works.filter((_, i) => i !== index)
     await persistWorks(next, 'Obra eliminada')
@@ -241,7 +337,7 @@ export default function WorksManager({
           <input
             type="text"
             required
-            maxLength={120}
+            maxLength={160}
             value={draft.title}
             onChange={(e) => {
               const title = e.target.value
@@ -254,20 +350,6 @@ export default function WorksManager({
             style={studioInputStyle}
           />
         </label>
-
-        <details style={{ fontSize: '0.75rem', color: STUDIO_COLORS.muted }}>
-          <summary style={{ cursor: 'pointer', userSelect: 'none' }}>Opciones avanzadas</summary>
-          <label style={{ ...studioLabelStyle, marginTop: '0.4rem' }}>
-            <span>Identificador en URL (auto-generado)</span>
-            <input
-              type="text"
-              required
-              value={draft.slug}
-              onChange={(e) => setDraft((prev) => ({ ...prev, slug: e.target.value }))}
-              style={studioInputStyle}
-            />
-          </label>
-        </details>
 
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem' }}>
           <label style={studioLabelStyle}>
@@ -285,7 +367,7 @@ export default function WorksManager({
             <span>Dimensiones</span>
             <input
               type="text"
-              maxLength={60}
+              maxLength={80}
               value={draft.dimensions}
               onChange={(e) => setDraft((prev) => ({ ...prev, dimensions: e.target.value }))}
               placeholder="80 × 60 cm"
@@ -298,13 +380,38 @@ export default function WorksManager({
           <span>Técnica / Medio</span>
           <input
             type="text"
-            maxLength={80}
+            maxLength={120}
             value={draft.medium}
             onChange={(e) => setDraft((prev) => ({ ...prev, medium: e.target.value }))}
             placeholder="Óleo sobre lienzo"
             style={studioInputStyle}
           />
         </label>
+
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem' }}>
+          <label style={studioLabelStyle}>
+            <span>Serie / Colección</span>
+            <input
+              type="text"
+              maxLength={120}
+              value={draft.series}
+              onChange={(e) => setDraft((prev) => ({ ...prev, series: e.target.value }))}
+              placeholder="Ej. Materia Viva"
+              style={studioInputStyle}
+            />
+          </label>
+          <label style={studioLabelStyle}>
+            <span>Edición</span>
+            <input
+              type="text"
+              maxLength={120}
+              value={draft.edition}
+              onChange={(e) => setDraft((prev) => ({ ...prev, edition: e.target.value }))}
+              placeholder="Pieza única"
+              style={studioInputStyle}
+            />
+          </label>
+        </div>
 
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 90px', gap: '0.5rem' }}>
           <label style={studioLabelStyle}>
@@ -332,22 +439,52 @@ export default function WorksManager({
           </label>
         </div>
 
-        <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.8rem', color: STUDIO_COLORS.text }}>
-          <input
-            type="checkbox"
-            checked={draft.sold}
-            onChange={(e) => setDraft((prev) => ({ ...prev, sold: e.target.checked }))}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
+          <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.78rem', color: STUDIO_COLORS.text }}>
+            <input
+              type="checkbox"
+              checked={draft.sold}
+              onChange={(e) => setDraft((prev) => ({ ...prev, sold: e.target.checked }))}
+            />
+            Marcar obra como vendida
+          </label>
+          <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.78rem', color: STUDIO_COLORS.text }}>
+            <input
+              type="checkbox"
+              checked={draft.featured}
+              onChange={(e) => setDraft((prev) => ({ ...prev, featured: e.target.checked }))}
+            />
+            Destacar como pieza principal
+          </label>
+          <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.78rem', color: STUDIO_COLORS.text }}>
+            <input
+              type="checkbox"
+              checked={draft.hiddenFromWeb}
+              onChange={(e) => setDraft((prev) => ({ ...prev, hiddenFromWeb: e.target.checked }))}
+            />
+            Ocultar temporalmente en mi web pública
+          </label>
+        </div>
+
+        <label style={studioLabelStyle}>
+          <span>Descripción de la obra</span>
+          <textarea
+            rows={3}
+            maxLength={4000}
+            value={draft.description}
+            onChange={(e) => setDraft((prev) => ({ ...prev, description: e.target.value }))}
+            style={studioTextareaStyle}
           />
-          Marcar obra como vendida
         </label>
 
         <label style={studioLabelStyle}>
-          <span>Descripción</span>
+          <span>Nota curatorial extendida (exclusiva para tu web · se conserva al sincronizar Qatalog)</span>
           <textarea
-            rows={3}
-            maxLength={600}
-            value={draft.description}
-            onChange={(e) => setDraft((prev) => ({ ...prev, description: e.target.value }))}
+            rows={4}
+            maxLength={6000}
+            value={draft.curatorialNote}
+            placeholder="Historia del proceso, contexto espacial o texto curatorial para coleccionistas…"
+            onChange={(e) => setDraft((prev) => ({ ...prev, curatorialNote: e.target.value }))}
             style={studioTextareaStyle}
           />
         </label>
@@ -362,6 +499,20 @@ export default function WorksManager({
             style={studioInputStyle}
           />
         </label>
+
+        <details style={{ fontSize: '0.75rem', color: STUDIO_COLORS.muted }}>
+          <summary style={{ cursor: 'pointer', userSelect: 'none' }}>Opciones avanzadas</summary>
+          <label style={{ ...studioLabelStyle, marginTop: '0.4rem' }}>
+            <span>Identificador en URL (auto-generado)</span>
+            <input
+              type="text"
+              required
+              value={draft.slug}
+              onChange={(e) => setDraft((prev) => ({ ...prev, slug: e.target.value }))}
+              style={studioInputStyle}
+            />
+          </label>
+        </details>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -388,6 +539,7 @@ export default function WorksManager({
               />
               <input
                 type="text"
+                aria-label={`URL de imagen ${idx + 1}`}
                 value={url}
                 onChange={(e) => {
                   const val = e.target.value
@@ -417,6 +569,7 @@ export default function WorksManager({
           <div style={{ display: 'flex', gap: '0.35rem' }}>
             <input
               type="text"
+              aria-label="Nueva URL de imagen"
               value={newImageUrl}
               onChange={(e) => setNewImageUrl(e.target.value)}
               placeholder="Pegar URL de imagen…"
@@ -460,18 +613,84 @@ export default function WorksManager({
     .map((work, originalIndex) => ({ work, originalIndex }))
     .filter(({ work }) => {
       if (!normalizedWorkQuery) return true
-      const hay = `${work.title} ${work.medium} ${work.year} ${work.tags.join(' ')}`.toLowerCase()
+      const hay = `${work.title} ${work.medium} ${work.year} ${work.series ?? ''} ${work.tags.join(' ')}`.toLowerCase()
       return hay.includes(normalizedWorkQuery)
     })
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
+      {/* Qatalog Hybrid Sync Card (Mix A + B) */}
+      <div
+        style={{
+          ...studioCardStyle,
+          background: STUDIO_COLORS.accentSoft,
+          borderColor: STUDIO_COLORS.accent,
+          display: 'flex',
+          flexDirection: 'column',
+          gap: '0.45rem',
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.4rem' }}>
+          <strong style={{ fontSize: '0.78rem', color: STUDIO_COLORS.text }}>
+            Puente Qatalog ↔ Mi Web
+          </strong>
+          <button
+            type="button"
+            onClick={() => setShowQatalogOptions((v) => !v)}
+            style={{
+              border: 'none',
+              background: 'transparent',
+              fontSize: '0.68rem',
+              color: STUDIO_COLORS.accent,
+              fontWeight: 600,
+              cursor: 'pointer',
+              padding: 0,
+            }}
+          >
+            {showQatalogOptions ? 'Ocultar opciones' : 'Opciones'}
+          </button>
+        </div>
+        <p style={{ margin: 0, fontSize: '0.71rem', color: STUDIO_COLORS.muted, lineHeight: 1.4 }}>
+          Trae tus obras, precios, series y exposiciones de Qatalog conservando tus notas curatoriales y orden en la web.
+        </p>
+
+        {showQatalogOptions && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem', paddingTop: '0.2rem' }}>
+            <input
+              type="text"
+              aria-label="Handle de Qatalog (opcional)"
+              value={qatalogHandle}
+              onChange={(e) => setQatalogHandle(e.target.value)}
+              placeholder="Handle en Qatalog (ej. tu-nombre)"
+              style={studioInputStyle}
+            />
+            <input
+              type="password"
+              aria-label="Llave personal de Qatalog (opcional)"
+              value={qatalogApiKey}
+              onChange={(e) => setQatalogApiKey(e.target.value)}
+              placeholder="Llave API Qatalog opcional (incluye privadas)"
+              style={studioInputStyle}
+            />
+          </div>
+        )}
+
+        <button
+          type="button"
+          disabled={syncingQatalog}
+          onClick={() => void handleSyncQatalog()}
+          style={{ ...studioPrimaryBtn, width: '100%' }}
+        >
+          {syncingQatalog ? 'Sincronizando con Qatalog…' : '↻ Sincronizar desde Qatalog'}
+        </button>
+      </div>
+
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <span style={{ fontSize: '0.75rem', color: STUDIO_COLORS.muted }}>
           {works.length} {works.length === 1 ? 'obra' : 'obras'} en catálogo
         </span>
-        <button type="button" onClick={startCreate} style={studioPrimaryBtn}>
-          + Nueva obra
+        <button type="button" onClick={startCreate} style={studioSecondaryBtn}>
+          + Obra web
         </button>
       </div>
 
@@ -479,7 +698,7 @@ export default function WorksManager({
         <SearchExpand
           value={workQuery}
           onChange={setWorkQuery}
-          placeholder="Buscar obra por título, técnica o año…"
+          placeholder="Buscar obra por título, serie o año…"
           ariaLabel="Buscar obra"
           alwaysExpanded
           enableShortcut={false}
@@ -494,8 +713,8 @@ export default function WorksManager({
 
       {works.length === 0 ? (
         <div style={studioCardStyle}>
-          <p style={{ margin: 0, fontSize: '0.78rem', color: STUDIO_COLORS.muted }}>
-            Aún no hay obras registradas. Crea la primera con “+ Nueva obra”.
+          <p style={{ margin: 0, fontSize: '0.78rem', color: STUDIO_COLORS.muted, lineHeight: 1.45 }}>
+            Aún no hay obras cargadas en este sitio. Pulsa <strong>“↻ Sincronizar desde Qatalog”</strong> arriba para traer tu inventario en 1 clic, o crea una con “+ Obra web”.
           </p>
         </div>
       ) : filteredWorks.length === 0 ? (
@@ -521,6 +740,7 @@ export default function WorksManager({
               display: 'flex',
               flexDirection: 'column',
               gap: '0.45rem',
+              opacity: work.hiddenFromWeb ? 0.62 : 1,
             }}
           >
             <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
@@ -530,18 +750,28 @@ export default function WorksManager({
                 style={{ width: '44px', height: '44px', objectFit: 'cover', borderRadius: '5px', background: STUDIO_COLORS.chrome, flexShrink: 0 }}
               />
               <div style={{ minWidth: 0, flex: 1 }}>
-                <div style={{ fontSize: '0.8rem', fontWeight: 600, color: STUDIO_COLORS.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                  {work.title}
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
+                  <div style={{ fontSize: '0.8rem', fontWeight: 600, color: STUDIO_COLORS.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    {work.title}
+                  </div>
+                  {(work.source === 'qatalog' || work.qatalogId) && (
+                    <span style={{ fontSize: '0.6rem', fontWeight: 700, padding: '0.05rem 0.35rem', borderRadius: '9999px', background: STUDIO_COLORS.accentSoft, color: STUDIO_COLORS.accent, flexShrink: 0 }}>
+                      Qatalog
+                    </span>
+                  )}
                 </div>
                 <div style={{ fontSize: '0.7rem', color: STUDIO_COLORS.muted }}>
                   {work.year} · {work.medium}
+                  {work.series ? ` · ${work.series}` : ''}
                 </div>
                 <div style={{ fontSize: '0.7rem', color: work.sold ? STUDIO_COLORS.danger : STUDIO_COLORS.success, fontWeight: 600 }}>
-                  {work.sold
-                    ? 'Vendida'
-                    : work.price !== undefined
-                      ? `${work.currency} ${work.price}`
-                      : 'Consultar precio'}
+                  {work.hiddenFromWeb
+                    ? 'Oculta en web'
+                    : work.sold
+                      ? 'Vendida'
+                      : work.price !== undefined
+                        ? `${work.currency} ${work.price}`
+                        : 'Consultar precio'}
                 </div>
               </div>
             </div>
@@ -569,9 +799,17 @@ export default function WorksManager({
                 type="button"
                 disabled={saving}
                 onClick={() => void handleToggleSold(index)}
-                style={{ ...studioSecondaryBtn, padding: '0.2rem 0.45rem', fontSize: '0.7rem' }}
+                style={{ ...studioSecondaryBtn, padding: '0.2rem 0.45rem', fontSize: '0.68rem' }}
               >
-                {work.sold ? 'Marcar disponible' : 'Marcar vendida'}
+                {work.sold ? 'Disponible' : 'Vendida'}
+              </button>
+              <button
+                type="button"
+                disabled={saving}
+                onClick={() => void handleToggleHidden(index)}
+                style={{ ...studioSecondaryBtn, padding: '0.2rem 0.45rem', fontSize: '0.68rem' }}
+              >
+                {work.hiddenFromWeb ? 'Mostrar' : 'Ocultar'}
               </button>
               <button
                 type="button"

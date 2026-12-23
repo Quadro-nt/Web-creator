@@ -1,6 +1,7 @@
 'use client'
 
 import type { SectionConfig, SiteConfig } from '@/lib/schemas/site-config.schema'
+import type { Artwork } from '@/lib/schemas/works.schema'
 import { ContentWrapper } from '@/components/ContentWrapper'
 import { sanitizeExternalUrl, sanitizeHref } from './template-helpers'
 
@@ -15,19 +16,21 @@ type CategoryCard = {
 type Props = {
   section: SectionConfig
   config: SiteConfig
+  works?: Artwork[]
 }
 
-export default function CategoryGridClient({ section, config }: Props) {
+export default function CategoryGridClient({ section, config, works = [] }: Props) {
   const cards = Array.isArray(section.content.cards) ? (section.content.cards as CategoryCard[]) : []
   const cols = Number(section.content.columns) || 2
   const isFramed = section.variant === 'framed'
+  const visibleWorks = works.filter((w) => !w.hiddenFromWeb)
 
   if (cards.length === 0) {
     return (
       <section className="qs-section-pad" style={{ padding: '3rem 2rem' }}>
         <ContentWrapper width={config.sizes.contentWidth}>
-          <div style={{ padding: '2rem', border: '1px dashed currentColor', opacity: 0.45, textAlign: 'center' }}>
-            Agrega tarjetas de colecciones (ej. Originales, Prints) desde el inspector.
+          <div style={{ padding: '2rem', border: '1px dashed var(--qs-border)', opacity: 0.65, textAlign: 'center', borderRadius: 'var(--radius-card)' }}>
+            Agrega tarjetas de series o colecciones desde el inspector.
           </div>
         </ContentWrapper>
       </section>
@@ -35,20 +38,28 @@ export default function CategoryGridClient({ section, config }: Props) {
   }
 
   return (
-    <section className="qs-section-pad" style={{ padding: '3rem 2rem' }}>
+    <section className="qs-section-pad" style={{ padding: '3.5rem 2rem' }}>
       <ContentWrapper width={config.sizes.contentWidth}>
         <div
           className="qs-grid-responsive"
           style={{
             display: 'grid',
             gridTemplateColumns: `repeat(${Math.min(4, Math.max(2, cols))}, 1fr)`,
-            gap: '0.85rem',
+            gap: '1rem',
           }}
         >
           {cards.map((card, idx) => {
-            const imgUrl = sanitizeExternalUrl(card.imageUrl)
+            const tagLower = typeof card.filterTag === 'string' ? card.filterTag.trim().toLowerCase() : ''
+            const matchedWork = tagLower
+              ? visibleWorks.find(
+                  (w) =>
+                    (w.series && w.series.toLowerCase().includes(tagLower)) ||
+                    w.tags.some((t) => t.toLowerCase().includes(tagLower))
+                )
+              : visibleWorks[idx % Math.max(1, visibleWorks.length)]
+            const imgUrl = sanitizeExternalUrl(card.imageUrl) ?? sanitizeExternalUrl(matchedWork?.images[0])
             const targetHref = sanitizeHref(card.href)
-            const hasTag = typeof card.filterTag === 'string' && card.filterTag.trim().length > 0
+            const hasTag = tagLower.length > 0
 
             const inner = (
               <div
@@ -57,8 +68,8 @@ export default function CategoryGridClient({ section, config }: Props) {
                   aspectRatio: '4/3',
                   overflow: 'hidden',
                   borderRadius: 'var(--radius-media)',
-                  border: isFramed ? '1px solid currentColor' : 'var(--card-border)',
-                  backgroundColor: 'rgba(128,128,128,0.12)',
+                  border: isFramed ? '1px solid var(--qs-border)' : 'var(--card-border)',
+                  backgroundColor: imgUrl ? '#18181b' : 'var(--color-surface)',
                 }}
               >
                 {imgUrl && (
@@ -68,19 +79,44 @@ export default function CategoryGridClient({ section, config }: Props) {
                     style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
                   />
                 )}
+                {imgUrl && (
+                  <div
+                    style={{
+                      position: 'absolute',
+                      inset: 0,
+                      background: 'linear-gradient(to top, rgba(0,0,0,0.72) 0%, rgba(0,0,0,0.08) 60%)',
+                    }}
+                  />
+                )}
                 <div
                   style={{
                     position: 'absolute',
-                    inset: 0,
-                    background: 'linear-gradient(to top, rgba(0,0,0,0.7) 0%, transparent 55%)',
+                    left: '1.5rem',
+                    bottom: '1.35rem',
+                    right: '1.5rem',
+                    color: imgUrl ? '#ffffff' : 'var(--color-text)',
                   }}
-                />
-                <div style={{ position: 'absolute', left: '1.5rem', bottom: '1.35rem', right: '1.5rem', color: '#ffffff' }}>
-                  <h3 style={{ margin: '0 0 0.25rem', fontSize: 'var(--text-3xl)', fontWeight: 700, color: '#ffffff' }}>
+                >
+                  <h3
+                    style={{
+                      margin: '0 0 0.3rem',
+                      fontSize: 'var(--text-2xl)',
+                      fontWeight: 600,
+                      color: imgUrl ? '#ffffff' : 'var(--color-text)',
+                    }}
+                  >
                     {card.title}
                   </h3>
-                  <span style={{ fontSize: 'var(--text-xs)', letterSpacing: '0.16em', textTransform: 'uppercase', fontWeight: 600, opacity: 0.9 }}>
-                    {card.ctaLabel || 'VER COLECCIÓN'}
+                  <span
+                    style={{
+                      fontSize: 'var(--text-xs)',
+                      letterSpacing: '0.16em',
+                      textTransform: 'uppercase',
+                      fontWeight: 600,
+                      opacity: 0.9,
+                    }}
+                  >
+                    {card.ctaLabel || 'VER SERIE →'}
                   </span>
                 </div>
               </div>

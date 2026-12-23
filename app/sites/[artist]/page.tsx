@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { getStorageAdapter } from '@/lib/storage'
 import { getWorksRepository } from '@/lib/works/repository'
+import { getShowcaseDemoConfig, getShowcaseDemoWorks } from '@/lib/demo/demo-fallback'
 import type { PageConfig, SiteConfig } from '@/lib/schemas/site-config.schema'
 import { safeJsonLd } from '@/lib/seo/json-ld'
 import { sanitizeSocialHandle } from '@/components/templates/shared/template-helpers'
@@ -20,21 +21,23 @@ type Props = {
 async function safeGetPublished(slug: string) {
   try {
     const storage = getStorageAdapter()
-    return await storage.getPublished(slug)
+    const stored = await storage.getPublished(slug)
+    if (stored) return stored
   } catch (err) {
     console.error(`[sites/${slug}] getPublished failed:`, err)
-    return null
   }
+  return getShowcaseDemoConfig(slug)
 }
 
 async function safeGetWorks(slug: string) {
   try {
     const worksRepo = getWorksRepository()
-    return await worksRepo.getWorks(slug)
+    const stored = await worksRepo.getWorks(slug)
+    if (stored.length > 0) return stored
   } catch (err) {
     console.error(`[sites/${slug}] getWorks failed:`, err)
-    return []
   }
+  return getShowcaseDemoWorks(slug)
 }
 
 function resolveSiteDescription(config: SiteConfig | null | undefined, home: PageConfig | undefined): string | undefined {

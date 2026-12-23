@@ -37,19 +37,16 @@ export default function SectionSurface({ styleConfig, children }: Props) {
           ? 'qs-scheme-soft'
           : ''
 
-  const py =
-    padding === 'sm'
-      ? '0.5rem 0'
-      : padding === 'lg'
-        ? '2.5rem 0'
-        : undefined
+  const padClass =
+    padding === 'sm' ? 'qs-pad-sm' : padding === 'lg' ? 'qs-pad-lg' : ''
+
+  const classes = [schemeClass, padClass].filter(Boolean).join(' ')
 
   return (
     <div
-      className={schemeClass}
+      className={classes || undefined}
       style={{
         ...QS_BRIDGE,
-        padding: py,
         ...(framed
           ? {
               margin: '1.25rem auto',

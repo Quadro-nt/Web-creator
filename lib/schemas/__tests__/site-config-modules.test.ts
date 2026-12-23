@@ -26,7 +26,8 @@ describe('SiteConfigSchema — 12 módulos y media URLs', () => {
 
     const result = SiteConfigSchema.safeParse(config)
     expect(result.success).toBe(true)
-    expect(SECTION_TYPES).toHaveLength(18)
+    expect(SECTION_TYPES).toHaveLength(19)
+    expect(SECTION_TYPES).toContain('custom-code')
   })
 
   it('acepta announcementBar, header, footer y tipografías extendidas', () => {

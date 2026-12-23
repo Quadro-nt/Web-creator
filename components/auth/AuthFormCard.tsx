@@ -162,6 +162,21 @@ export function AuthFormCard({
         </div>
       )}
 
+      <div className="mb-5">
+        <a
+          href={`https://quadro-nt.com/api/sso/sites_handoff.php?next=${encodeURIComponent(isSignup ? '/onboarding' : '/studio')}`}
+          className="flex w-full items-center justify-center gap-2 rounded-xl border border-[#DFC8D4] bg-[#F7F1F4] px-4 py-2.5 text-sm font-semibold text-[#0E0706] transition hover:border-[#AF7D96] hover:bg-[#EFE4EA]"
+        >
+          <span>Continuar con tu cuenta de Qatalog</span>
+          <span aria-hidden="true">→</span>
+        </a>
+        <div className="mt-4 flex items-center gap-3 text-[11px] uppercase tracking-[0.14em] text-[#71717A]">
+          <span className="h-px flex-1 bg-[#E4E4E7]" />
+          <span>o con correo y contraseña</span>
+          <span className="h-px flex-1 bg-[#E4E4E7]" />
+        </div>
+      </div>
+
       <form onSubmit={handleSubmit} className="space-y-4" noValidate>
         <div>
           <label

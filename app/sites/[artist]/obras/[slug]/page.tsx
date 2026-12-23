@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { getStorageAdapter } from '@/lib/storage'
 import { getWorksRepository } from '@/lib/works/repository'
+import { getShowcaseDemoConfig, getShowcaseDemoWorks } from '@/lib/demo/demo-fallback'
 import { safeJsonLd } from '@/lib/seo/json-ld'
 import { ArtworkDetail } from '@/components/ArtworkDetail'
 
@@ -16,13 +17,18 @@ type Props = {
 export async function generateMetadata(props: Props): Promise<Metadata> {
   const params = await props.params;
   const worksRepo = getWorksRepository()
-  const work = await worksRepo.getWork(params.artist, params.slug)
+  const demoWorks = await getShowcaseDemoWorks(params.artist)
+  const work =
+    (await worksRepo.getWork(params.artist, params.slug)) ??
+    demoWorks.find((w) => w.slug === params.slug) ??
+    null
   if (!work) {
     return { title: 'Obra no encontrada' }
   }
 
   const storage = getStorageAdapter()
-  const config = await storage.getPublished(params.artist)
+  const config =
+    (await storage.getPublished(params.artist)) ?? (await getShowcaseDemoConfig(params.artist))
   const siteTitle = config?.identity.siteTitle ?? params.artist
   const title = `${siteTitle} — ${work.title}`
   const description = work.description ?? `${work.medium}, ${work.year} · ${work.dimensions}`
@@ -44,14 +50,17 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 export default async function ArtworkPage(props: Props) {
   const params = await props.params;
   const worksRepo = getWorksRepository()
-  const allWorks = await worksRepo.getWorks(params.artist)
+  const storedWorks = await worksRepo.getWorks(params.artist)
+  const allWorks = storedWorks.length > 0 ? storedWorks : await getShowcaseDemoWorks(params.artist)
   const work = allWorks.find((w) => w.slug === params.slug) ?? (await worksRepo.getWork(params.artist, params.slug))
 
   if (!work) {
     notFound()
   }
 
-  const config = await getStorageAdapter().getPublished(params.artist)
+  const config =
+    (await getStorageAdapter().getPublished(params.artist)) ??
+    (await getShowcaseDemoConfig(params.artist))
 
   const artworkJsonLd = {
     '@context': 'https://schema.org',

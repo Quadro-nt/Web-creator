@@ -74,24 +74,36 @@ export default function InteractiveArtworksGrid({
     }
   }, [])
 
+  const visibleWorks = useMemo(
+    () => works.filter((w) => !w.hiddenFromWeb),
+    [works]
+  )
+
   const uniqueTags = useMemo(() => {
     const set = new Set<string>()
-    for (const w of works) {
+    for (const w of visibleWorks) {
+      if (w.series?.trim()) set.add(w.series.trim())
       for (const t of w.tags) {
         if (t.trim()) set.add(t.trim())
       }
     }
     return Array.from(set)
-  }, [works])
+  }, [visibleWorks])
 
   const filteredWorks = useMemo(() => {
     const q = searchQuery.trim().toLowerCase()
     const tagLower = selectedTag.trim().toLowerCase()
-    const list = works.filter((w) => {
+    const list = visibleWorks.filter((w) => {
       if (onlyAvailable && w.sold) return false
-      if (tagLower && !w.tags.some((t) => t.toLowerCase().includes(tagLower))) return false
+      if (
+        tagLower &&
+        !(w.series && w.series.toLowerCase().includes(tagLower)) &&
+        !w.tags.some((t) => t.toLowerCase().includes(tagLower))
+      ) {
+        return false
+      }
       if (q) {
-        const hay = `${w.title} ${w.medium} ${w.year} ${w.tags.join(' ')}`.toLowerCase()
+        const hay = `${w.title} ${w.medium} ${w.year} ${w.series ?? ''} ${w.tags.join(' ')}`.toLowerCase()
         if (!hay.includes(q)) return false
       }
       return true
@@ -110,7 +122,7 @@ export default function InteractiveArtworksGrid({
       return [...list].sort((a, b) => a.title.localeCompare(b.title))
     }
     return list
-  }, [onlyAvailable, searchQuery, selectedTag, sortBy, works])
+  }, [onlyAvailable, searchQuery, selectedTag, sortBy, visibleWorks])
 
   const columns = (section.content.columns as string) ?? config?.sizes.columns ?? '3'
   const artworkSize = (section.content.artworkSize as string) ?? config?.sizes.artworkSize ?? 'medium'
@@ -164,7 +176,7 @@ export default function InteractiveArtworksGrid({
       {(Boolean(section.content.enableFilters) && uniqueTags.length > 0) && (
         <div style={{ display: 'flex', gap: '0.45rem', flexWrap: 'wrap' }}>
           <FilterPill active={!selectedTag} onClick={() => setSelectedTag('')}>
-            Todas ({works.length})
+            Todas ({visibleWorks.length})
           </FilterPill>
           {uniqueTags.map((tag) => (
             <FilterPill
@@ -251,8 +263,12 @@ export default function InteractiveArtworksGrid({
         {headingNode}
         {controlsBar}
 
-        {filteredWorks.length === 0 ? (
-          <div style={{ padding: '2.5rem', textAlign: 'center', opacity: 0.72, border: '1px dashed currentColor', borderRadius: 'var(--radius-card)' }}>
+        {visibleWorks.length === 0 ? (
+          <div style={{ padding: '2.75rem 2rem', textAlign: 'center', opacity: 0.72, border: '1px dashed var(--qs-border)', borderRadius: 'var(--radius-card)' }}>
+            Catálogo en preparación — sincroniza tus obras desde Qatalog o agrega tu primera pieza en el estudio.
+          </div>
+        ) : filteredWorks.length === 0 ? (
+          <div style={{ padding: '2.5rem', textAlign: 'center', opacity: 0.72, border: '1px dashed var(--qs-border)', borderRadius: 'var(--radius-card)' }}>
             No hay obras que coincidan con los filtros seleccionados.
           </div>
         ) : section.variant === 'carousel' ? (

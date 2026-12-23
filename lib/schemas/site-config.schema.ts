@@ -134,6 +134,7 @@ export const SECTION_TYPES = [
   'social-strip',
   'reviews',
   'newsletter',
+  'custom-code',
 ] as const
 
 export type SectionType = (typeof SECTION_TYPES)[number]
@@ -223,6 +224,24 @@ export const FooterConfigSchema = z.object({
 
 export type FooterConfig = z.infer<typeof FooterConfigSchema>
 
+export const CustomFrontConfigSchema = z.object({
+  enabled: z.boolean(),
+  html: z.string().max(250_000),
+  css: z.string().max(100_000).optional(),
+  title: z.string().max(120).optional(),
+})
+
+export type CustomFrontConfig = z.infer<typeof CustomFrontConfigSchema>
+
+export const QatalogLinkSchema = z.object({
+  handle: z.string().max(40).optional(),
+  lastSyncedAt: z.string().max(64).optional(),
+  syncedCount: z.number().int().min(0).optional(),
+  mode: z.enum(['s2s', 'api_key', 'public_handle']).optional(),
+})
+
+export type QatalogLinkConfig = z.infer<typeof QatalogLinkSchema>
+
 export const SiteConfigSchema = z.object({
   template: z.enum(['minimal-gallery', 'editorial', 'immersive']),
 
@@ -282,6 +301,8 @@ export const SiteConfigSchema = z.object({
   announcementBar: AnnouncementBarSchema.optional(),
   header: HeaderConfigSchema.optional(),
   footer: FooterConfigSchema.optional(),
+  customFront: CustomFrontConfigSchema.optional(),
+  qatalog: QatalogLinkSchema.optional(),
 
   pages: z.array(PageConfigSchema).min(1),
 
