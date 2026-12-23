@@ -80,7 +80,7 @@ export function BuyButton({ artwork, artistSlug, config }: Props) {
 
   const rawBuyText = config?.button.buyText?.trim() || ''
   const primaryLabel =
-    rawBuyText && !/whatsapp/i.test(rawBuyText) ? rawBuyText : 'Comprar ahora'
+    rawBuyText && !/whatsapp|consultar/i.test(rawBuyText) ? rawBuyText : 'Comprar ahora'
 
   async function handleStartQuadroCheckout() {
     if (startingCheckout) return
