@@ -34,7 +34,7 @@ export function detectActiveLLMProvider(): ActiveLLMProvider | null {
       kind: 'gemini',
       label: 'Gemini',
       apiKey: geminiKey,
-      model: (process.env.GEMINI_MODEL || 'gemini-2.5-flash').trim(),
+      model: (process.env.GEMINI_MODEL || 'gemini-3.5-flash').trim(),
     }
   }
 
@@ -148,9 +148,15 @@ async function callGemini(
     throw new Error(`Gemini HTTP ${res.status}`)
   }
   const data = (await res.json()) as {
-    candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>
+    candidates?: Array<{
+      content?: { parts?: Array<{ text?: string; thought?: boolean }> }
+    }>
   }
-  const text = data.candidates?.[0]?.content?.parts?.map((p) => p.text ?? '').join('') ?? ''
+  const text =
+    data.candidates?.[0]?.content?.parts
+      ?.filter((p) => !p.thought)
+      .map((p) => p.text ?? '')
+      .join('') ?? ''
   if (!text.trim()) throw new Error('Gemini devolvió respuesta vacía')
   return text
 }
