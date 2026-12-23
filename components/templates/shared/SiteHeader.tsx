@@ -10,6 +10,7 @@ type Props = {
   artistSlug: string
   inPreview?: boolean
   onSelectChrome?: (target: 'announcement' | 'header' | 'footer') => void
+  onNavigatePage?: (pageSlug: string) => void
 }
 
 const LOGO_HEIGHT_MAP = {
@@ -18,21 +19,63 @@ const LOGO_HEIGHT_MAP = {
   lg: '50px',
 } as const
 
-export default function SiteHeader({ config, artistSlug, inPreview = false, onSelectChrome }: Props) {
+export default function SiteHeader({
+  config,
+  artistSlug,
+  inPreview = false,
+  onSelectChrome,
+  onNavigatePage,
+}: Props) {
   const [menuOpen, setMenuOpen] = useState(false)
   const header = config.header
   if (!header) return null
 
   const navPages = (config.pages ?? []).filter((p) => p.showInNav)
-  const navLinks =
+  const navLinks: Array<{ href: string; label: string; pageSlug?: string }> =
     navPages.length > 0
       ? navPages.map((p) => ({
           href: p.isHome ? '/' : `/${p.slug}`,
           label: p.navLabel ?? p.title,
+          pageSlug: p.slug,
         }))
       : header.customLinks && header.customLinks.length > 0
         ? header.customLinks.filter((l) => l.label.trim().length > 0)
         : getNavItems(config).map((item) => ({ label: item.label, href: `#${item.id}` }))
+
+  function renderNavLink(item: { href: string; label: string; pageSlug?: string }, extraStyle?: React.CSSProperties) {
+    if (inPreview && onNavigatePage && item.pageSlug) {
+      return (
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation()
+            setMenuOpen(false)
+            onNavigatePage(item.pageSlug!)
+          }}
+          style={{
+            ...linkStyle,
+            ...extraStyle,
+            background: 'none',
+            border: 'none',
+            padding: 0,
+            cursor: 'pointer',
+          }}
+        >
+          {item.label}
+        </button>
+      )
+    }
+    return (
+      <SafeLink
+        href={item.href}
+        artistSlug={artistSlug}
+        onClick={() => setMenuOpen(false)}
+        style={{ ...linkStyle, ...extraStyle }}
+      >
+        {item.label}
+      </SafeLink>
+    )
+  }
 
   const bgColor = header.transparentOverCover ? 'transparent' : header.backgroundColor || 'var(--color-bg)'
   const fgColor = header.textColor || 'var(--color-text)'
@@ -189,11 +232,7 @@ export default function SiteHeader({ config, artistSlug, inPreview = false, onSe
             }}
           >
             {navLinks.map((item, idx) => (
-              <li key={idx}>
-                <SafeLink href={item.href} artistSlug={artistSlug} style={linkStyle}>
-                  {item.label}
-                </SafeLink>
-              </li>
+              <li key={idx}>{renderNavLink(item)}</li>
             ))}
           </ul>
           <div style={{ justifySelf: 'center' }}>{brandNode}</div>
@@ -258,16 +297,7 @@ export default function SiteHeader({ config, artistSlug, inPreview = false, onSe
         <div style={{ marginTop: '0.85rem', paddingTop: '0.85rem', borderTop: '1px solid rgba(128,128,128,0.2)' }}>
           <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
             {navLinks.map((item, idx) => (
-              <li key={idx}>
-                <SafeLink
-                  href={item.href}
-                  artistSlug={artistSlug}
-                  onClick={() => setMenuOpen(false)}
-                  style={{ ...linkStyle, fontSize: '0.95rem' }}
-                >
-                  {item.label}
-                </SafeLink>
-              </li>
+              <li key={idx}>{renderNavLink(item, { fontSize: '0.95rem' })}</li>
             ))}
           </ul>
         </div>

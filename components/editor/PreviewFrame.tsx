@@ -16,6 +16,7 @@ type TemplateProps = {
   artistSlug: string
   inPreview?: boolean
   onSelectChrome?: (target: 'announcement' | 'header' | 'footer') => void
+  onNavigatePage?: (pageSlug: string) => void
   renderSectionWrapper?: (section: SectionConfig, children: ReactNode, index: number) => ReactNode
 }
 
@@ -32,6 +33,7 @@ type Props = {
   artistSlug: string
   viewport: Viewport
   onSelectChrome?: (target: 'announcement' | 'header' | 'footer') => void
+  onNavigatePage?: (pageSlug: string) => void
   renderSectionWrapper?: (section: SectionConfig, children: ReactNode, index: number) => ReactNode
 }
 
@@ -42,6 +44,7 @@ export default function PreviewFrame({
   artistSlug,
   viewport,
   onSelectChrome,
+  onNavigatePage,
   renderSectionWrapper,
 }: Props) {
   const Template = TEMPLATES[config.template] ?? MinimalGallery
@@ -91,6 +94,7 @@ export default function PreviewFrame({
           artistSlug,
           inPreview: true,
           onSelectChrome,
+          onNavigatePage,
           renderSectionWrapper,
         })}
       </div>
