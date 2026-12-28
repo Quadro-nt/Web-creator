@@ -4,6 +4,7 @@ import { DM_Sans, Playfair_Display } from 'next/font/google'
 import { defaultSiteConfig } from '@/lib/schemas/site-config.schema'
 import { cssVarMap } from '@/lib/tokens/css-vars'
 import { MotionProvider, ToastProvider } from '@/components/ui/craft'
+import { QuadroAnalytics } from '@/components/analytics/QuadroAnalytics'
 import './globals.css'
 
 const dmSans = DM_Sans({
@@ -43,6 +44,7 @@ export default function RootLayout({
         <MotionProvider>
           <ToastProvider>{children}</ToastProvider>
         </MotionProvider>
+        <QuadroAnalytics />
       </body>
     </html>
   )
